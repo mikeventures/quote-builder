@@ -578,12 +578,95 @@
     @page{ size:A4 portrait; margin:6mm; }
   }
 
+  /* ---------- Sign-in and shared library ---------- */
+  html.qb-needs-auth .toolbar,
+  html.qb-needs-auth .list-wrap,
+  html.qb-needs-auth .paper-wrap{ display:none !important; }
+  html.qb-needs-auth .auth-screen{ display:flex; }
+  body:not(.mode-cloud) .cloud-only{ display:none !important; }
+  body:not(.role-owner) .owner-only{ display:none !important; }
+  .auth-screen{
+    display:none; min-height:100vh; align-items:center; justify-content:center; padding:24px;
+  }
+  .auth-card{
+    width:100%; max-width:420px; background:#fff; color:var(--ink);
+    border-radius:8px; padding:28px 24px; box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+  .auth-card h1{ font-size:22px; margin:8px 0 6px; }
+  .auth-card p{ color:var(--ink-soft); font-size:14px; line-height:1.45; margin:0 0 12px; }
+  .auth-card label{ display:block; font-size:12px; font-weight:700; margin:12px 0 4px; }
+  .auth-card input{
+    width:100%; font:inherit; font-size:15px; padding:10px 12px;
+    border:1px solid var(--line); border-radius:3px; background:#fff; color:var(--ink);
+  }
+  .auth-card input:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  .auth-hint{ font-size:12.5px !important; margin-top:8px !important; }
+  .auth-actions{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .auth-actions button{ width:100%; padding:11px; }
+  .auth-card .btn-light{ background:#eef0f2; color:var(--ink); }
+  .auth-card .btn-light:hover{ background:#e2e5e8; }
+  .auth-divider{ text-align:center; color:#8a9099; font-size:12px; }
+  .auth-error{ color:var(--danger); font-size:13px; min-height:1.2em; margin:10px 0 0 !important; }
+  .account-chip{ display:flex; align-items:center; gap:8px; color:#c7cbd1; font-size:12px; }
+  .account-chip span{ max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .people-panel{
+    border:1px solid #454c56; border-radius:6px; padding:14px 16px; margin:0 0 18px; color:#e7e5df;
+  }
+  .people-lead{ margin:0 0 10px; font-size:13px; line-height:1.45; color:#c7cbd1; }
+  .people-list{ list-style:none; margin:0; padding:0; }
+  .people-list li{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:8px 0; border-bottom:1px solid #33393f; font-size:14px;
+  }
+  .people-add{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .people-add input{
+    flex:1 1 200px; font:inherit; font-size:14px; padding:8px 10px;
+    border:1px solid #454c56; border-radius:3px; background:#171a1f; color:#f4f1ea;
+  }
+  .people-msg{ min-height:1.2em; margin:8px 0 0; font-size:13px; color:#e7c48a; }
+
 </style>
+<script src="config.js"></script>
+<script>
+  (function(){
+    var c = window.QUOTE_BUILDER_CONFIG || {};
+    if(String(c.supabaseUrl || '').trim() && String(c.supabaseAnonKey || '').trim()){
+      document.documentElement.classList.add('qb-needs-auth');
+    }
+  })();
+</script>
 </head>
 <body class="view-list">
 
+  <div class="auth-screen no-print" id="authScreen">
+    <div class="auth-card">
+      <div class="brandmark" style="color:var(--ink)"><span class="tick"></span> QUOTE/INVOICE BUILDER</div>
+      <h1>Sign in</h1>
+      <p>Quotations are shared with the people on the allowed list. Use the email address the owner added for you.</p>
+      <p id="authStatus">Checking your sign-in…</p>
+      <form id="authForm" hidden>
+        <label for="authEmail">Email</label>
+        <input type="email" id="authEmail" autocomplete="username" required>
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" autocomplete="current-password" minlength="6" required>
+        <p class="auth-hint">At least 6 characters. Choose Create account the first time, then Sign in after that.</p>
+        <div class="auth-actions">
+          <button class="btn-primary" type="submit" id="signInBtn">Sign in</button>
+          <button class="btn-light" type="button" id="signUpBtn">Create account</button>
+          <div class="auth-divider">or</div>
+          <button class="btn-light" type="button" id="googleBtn">Continue with Google</button>
+        </div>
+        <p class="auth-error" id="authError"></p>
+      </form>
+    </div>
+  </div>
+
   <div class="toolbar no-print">
     <div class="brandmark"><span class="tick"></span> QUOTE/INVOICE BUILDER</div>
+    <div class="cloud-only account-chip" id="accountChip">
+      <span id="accountEmail"></span>
+      <button class="btn-ghost" id="signOutBtn" type="button">Sign out</button>
+    </div>
     <span class="autosave-note editor-only" id="autosaveNote"></span>
     <button class="btn-ghost editor-only" id="backToListBtn">← Back to list</button>
     <div class="toolbar-group editor-only">
@@ -604,14 +687,26 @@
       <div class="list-header-row">
         <h1 id="listTitle">My Quotations</h1>
         <div class="list-header-actions">
+          <button class="btn-ghost" id="refreshListBtn" title="Load the latest quotations" type="button">↻ Refresh</button>
           <button class="btn-ghost" id="exportTrackerBtn" title="Download every quotation as one tracking sheet (No / Client / Address / Quotation No / Inspection / Send date / Result)">📋 Export tracker</button>
           <button class="btn-ghost" id="exportBackupBtn" title="Download all your quotations as one backup file">⇩ Backup</button>
           <button class="btn-ghost" id="importBackupBtnTrigger" title="Restore quotations from a backup file">⇧ Restore</button>
+          <button class="btn-ghost cloud-only" id="importLocalBtn" type="button" hidden>⇧ Import this browser</button>
+          <button class="btn-ghost owner-only cloud-only" id="peopleBtn" type="button">People</button>
           <input type="file" id="importBackupInput" accept="application/json" style="display:none">
           <button class="btn-ghost" id="trashToggleBtn">🗑 Trash</button>
         </div>
       </div>
       <p class="list-sub" id="listSub">Saved automatically in this browser as you type. Nothing here is shared unless you send the file or the link.</p>
+      <div class="people-panel owner-only cloud-only" id="peoplePanel" hidden>
+        <p class="people-lead">Only these email addresses can sign in. Add a person here first. They then open this site and choose Create account with that same email.</p>
+        <ul class="people-list" id="peopleList"></ul>
+        <form id="addPersonForm" class="people-add">
+          <input type="email" id="newPersonEmail" placeholder="name@email.com" autocomplete="off" required>
+          <button class="btn-primary" type="submit">Add email</button>
+        </form>
+        <p class="people-msg" id="peopleMsg"></p>
+      </div>
       <div class="list-toolbar-row">
         <div class="view-toggle">
           <button class="view-btn" id="gridViewBtn" title="Grid view">⊞ Grid</button>
@@ -791,7 +886,8 @@
     </div>
   </div>
 
-<script>
+<script src="photo-encode.js"></script>
+<script type="module">
 (function(){
   "use strict";
 
@@ -799,16 +895,21 @@
   // viewer (preview/testing environment) — not the real Netlify deployment.
   const hasWindowStorage = (typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function');
 
-  // No login/access-gate — this file saves locally (window.storage inside the Claude.ai
-  // preview, IndexedDB/localStorage everywhere else). currentUserEmail() is kept as a
-  // harmless stub since a couple of "createdBy" fields elsewhere still reference it.
-  function currentUserEmail(){ return ''; }
+  // Signed-in email once Supabase auth is active. Empty while signed out or while this
+  // copy is still storing quotations only in the browser.
+  let sb = null;
+  let authSession = null;
+  let authRole = '';
+  function currentUserEmail(){
+    return (authSession && authSession.user && authSession.user.email) || '';
+  }
 
   // ---------------- Storage adapter ----------------
-  // Two tiers, chosen once at startup:
-  //   1. window.storage            — running inside Claude.ai's artifact viewer (preview only).
-  //   2. IndexedDB / localStorage  — the real Netlify deployment: same-device storage, each
-  //                                  browser keeps its own local copy (no cross-device sync).
+  // Chosen once at startup:
+  //   1. window.storage — Claude.ai artifact preview only.
+  //   2. Supabase       — shared quotations, when config.js has a project URL and key
+  //                       and the signed-in email is on the allowlist.
+  //   3. IndexedDB / localStorage — this browser only, until online sharing is set up.
   let storageMode = hasWindowStorage ? 'cloud' : 'local';
   const LS_PREFIX = 'qb__';
 
@@ -956,7 +1057,7 @@
     }
     return localAdapter;
   }
-  const storageAdapter = hasWindowStorage ? window.storage : {
+  let storageAdapter = hasWindowStorage ? window.storage : {
     async get(key, shared){ const a = await pickLocalAdapter(); return a.get(key, shared); },
     async set(key, value, shared){ const a = await pickLocalAdapter(); return a.set(key, value, shared); },
     async delete(key, shared){ const a = await pickLocalAdapter(); return a.delete(key, shared); },
@@ -972,7 +1073,6 @@
   let saveTimer = null;
 
 
-  const MAX_DIM = 1400;
   const DEFAULT_W = 420, DEFAULT_H = 420;
   const MIN_W = 100, MIN_H = 100, MAX_W = 700, MAX_H = 700;
   const DEFAULT_ROW_H = 420;
@@ -1790,43 +1890,10 @@
   }
 
   // ---------------- Photo handling ----------------
-  // Target ceiling for each photo's saved data (base64 string length, which is what actually
-  // counts against storage-backend size limits). ~550KB base64 per photo keeps a 15-photo
-  // quotation (≈8MB total) comfortably under any per-item or per-document quota, while still
-  // looking sharp at the print/PDF sizes this tool uses. If a photo comes out larger than this
-  // at a reasonable quality, we step quality and then dimensions down until it fits, instead of
-  // saving an oversized photo that silently fails to persist later.
-  const TARGET_B64_LEN = 550 * 1024;
-  const MIN_QUALITY = 0.5;
-  const MIN_DIM_FLOOR = 700;
-
-  function encodeWithinBudget(img, startW, startH){
-    let w = startW, h = startH;
-    let quality = 0.88;
-    let dataURL = null;
-    for(let dimPass = 0; dimPass < 6; dimPass++){
-      const cnv = document.createElement('canvas');
-      cnv.width = w; cnv.height = h;
-      cnv.getContext('2d').drawImage(img, 0, 0, w, h);
-      quality = 0.88;
-      for(let qPass = 0; qPass < 8; qPass++){
-        dataURL = cnv.toDataURL('image/jpeg', quality);
-        if(dataURL.length <= TARGET_B64_LEN || quality <= MIN_QUALITY) break;
-        quality = Math.max(MIN_QUALITY, quality - 0.08);
-      }
-      // Release the canvas's pixel buffer right away. Phones cap total canvas memory, and a
-      // canvas that is merely unreferenced isn't always freed before the next one is allocated.
-      cnv.width = 0; cnv.height = 0;
-      if(dataURL.length <= TARGET_B64_LEN || Math.max(w,h) <= MIN_DIM_FLOOR) break;
-      // Still too big even at minimum quality — shrink dimensions and try again.
-      w = Math.round(w * 0.82); h = Math.round(h * 0.82);
-    }
-    return { dataURL, w, h };
-  }
-
-  // Loads one picked file into a photo-ready { dataURL, w, h, baseImg }. Rejects (rather than
-  // silently never finishing) when the file can't be read or decoded — the old code had no
-  // onerror handlers at all, so an undecodable or too-big photo just vanished with no message.
+  // Photos are resized in the browser (photo-encode.js) before they are kept: long edge
+  // about 1600px, JPEG around 200KB. That stays sharp on an A4 PDF and fits the free
+  // 1GB file store for years of quotations. Online mode then uploads the JPEG file
+  // itself; the database row only keeps the photo id.
   function loadPhotoFile(file){
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -1836,15 +1903,13 @@
         img.onerror = () => reject(new Error('format not supported by this browser (e.g. HEIC)'));
         img.onload = () => {
           try{
-            let w = img.naturalWidth, h = img.naturalHeight;
-            const scale = Math.min(1, MAX_DIM / Math.max(w,h));
-            w = Math.round(w*scale); h = Math.round(h*scale);
-            const { dataURL, w: finalW, h: finalH } = encodeWithinBudget(img, w, h);
-            if(!dataURL || dataURL.length < 100){ reject(new Error('too large for this device to process')); return; }
+            if(!window.QBPhoto){ reject(new Error('photo tools did not load')); return; }
+            const prepared = window.QBPhoto.prepareImage(img);
+            if(!prepared.dataURL || prepared.dataURL.length < 100){ reject(new Error('too large for this device to process')); return; }
             const baseImg = new Image();
             baseImg.onerror = () => reject(new Error('could not be processed'));
-            baseImg.onload = () => resolve({ dataURL, w: finalW, h: finalH, baseImg });
-            baseImg.src = dataURL;
+            baseImg.onload = () => resolve({ dataURL: prepared.dataURL, w: prepared.w, h: prepared.h, baseImg });
+            baseImg.src = prepared.dataURL;
           }catch(err){
             reject(new Error('too large for this device to process'));
           }
@@ -2826,15 +2891,17 @@
     }
     return failedCount;
   }
-  async function hydratePhotoBlobsForDoc(docId, state){
+  async function hydratePhotoBlobsForDoc(docId, state, adapter){
     // Returns the count of photos whose original blob couldn't be found in storage, so
     // callers (e.g. duplicateDoc) can warn instead of silently producing missing photos.
+    // adapter lets an import read photos from this browser while writing them online.
+    const store = adapter || storageAdapter;
     let missingCount = 0;
     for(const it of (state.items||[])){
       for(const p of (it.photos||[])){
         if(p.original) continue; // already have it (e.g. undo/redo snapshot, backup restore)
         try{
-          const res = await storageAdapter.get(photoKey(docId, p.id), false);
+          const res = await store.get(photoKey(docId, p.id), false);
           if(res && res.value){ p.original = res.value; } else { missingCount++; }
         }catch(e){
           missingCount++;
@@ -2882,8 +2949,23 @@
     const r = await loadIndexRaw();
     return r.data;
   }
-  async function saveIndex(idx){
-    try{ await storageAdapter.set(INDEX_KEY, JSON.stringify(idx), false); }catch(e){ /* ignore */ }
+  async function saveIndex(idx, upsertIds){
+    // Local storage rewrites the whole list. The shared library only writes the rows
+    // named in upsertIds, so one person's save cannot wipe someone else's new quotation.
+    try{
+      if(storageAdapter.upsertQuoteMetas){
+        if(upsertIds && upsertIds.length){
+          const want = {};
+          upsertIds.forEach(id => { want[id] = true; });
+          await storageAdapter.upsertQuoteMetas(idx.filter(e => e && want[e.id]));
+        }
+        return;
+      }
+      await storageAdapter.set(INDEX_KEY, JSON.stringify(idx), false);
+    }catch(e){
+      console.error('Failed to save quotations index', e);
+      throw e;
+    }
   }
   function summarize(id, state){
     let client = '';
@@ -2981,12 +3063,13 @@
     const filtered = sortEntries(idx.filter(e => showingTrash ? !!e.deletedAt : !e.deletedAt));
 
     document.getElementById('listTitle').textContent = showingTrash ? 'Trash' : 'My Quotations';
-    const modeNote = storageMode === 'local'
-      ? " (This file is open outside Claude, so quotations are saved in this browser only — same computer, same browser, won't follow you elsewhere.)"
-      : '';
     document.getElementById('listSub').textContent = showingTrash
       ? 'Deleted quotations stay here until you restore or permanently delete them.'
-      : ('Saved automatically as you type. Nothing here is shared unless you send the file or the link.' + modeNote);
+      : (sb && authSession
+          ? ('Signed in as ' + currentUserEmail() + '. Saved automatically. Everyone on the allowed list sees the same quotations.')
+          : (storageMode === 'local'
+              ? 'Saved automatically in this browser. They stay on this computer until online sharing is set up.'
+              : 'Saved automatically as you type.'));
     document.getElementById('trashToggleBtn').textContent = showingTrash ? '← Back to quotations' : '🗑 Trash';
     document.getElementById('newQuotationBtn').style.display = showingTrash ? 'none' : 'inline-block';
     document.getElementById('gridViewBtn').classList.toggle('active', viewMode === 'grid');
@@ -3131,7 +3214,7 @@
       await storageAdapter.set(docKey(id), JSON.stringify(state), false);
       const idx = await loadIndex();
       const i = idx.findIndex(e => e.id === id);
-      if(i > -1){ idx[i].result = value; await saveIndex(idx); }
+      if(i > -1){ idx[i].result = value; await saveIndex(idx, [id]); }
       return true;
     }catch(err){
       console.error('Status update failed', err);
@@ -3273,8 +3356,9 @@
   document.getElementById('restoreSelectedBtn').addEventListener('click', async () => {
     if(!selectedTrashIds.size) return;
     const idx = await loadIndex();
-    idx.forEach(e => { if(selectedTrashIds.has(e.id)) delete e.deletedAt; });
-    await saveIndex(idx);
+    const restored = [];
+    idx.forEach(e => { if(selectedTrashIds.has(e.id)){ delete e.deletedAt; restored.push(e.id); } });
+    await saveIndex(idx, restored);
     selectedTrashIds = new Set();
     renderList();
   });
@@ -3339,6 +3423,31 @@
     }
   }
 
+  async function mergeBackup(backup){
+    if(!backup || !Array.isArray(backup.index) || typeof backup.docs !== 'object'){
+      const err = new Error('not a backup');
+      throw err;
+    }
+    const idx = await loadIndex();
+    let added = 0, updated = 0;
+    const changed = [];
+    for(const entry of backup.index){
+      const docState = backup.docs[entry.id];
+      if(!docState) continue;
+      const i = idx.findIndex(e => e.id === entry.id);
+      if(i === -1 || (entry.updatedAt||0) > (idx[i].updatedAt||0)){
+        if(!entry.createdBy) entry.createdBy = (i > -1 && idx[i].createdBy) ? idx[i].createdBy : currentUserEmail();
+        await savePhotoBlobsForDoc(entry.id, docState);
+        const lightState = stripPhotoOriginals(docState);
+        await storageAdapter.set(docKey(entry.id), JSON.stringify(lightState), false);
+        if(i === -1){ idx.push(entry); added++; } else { idx[i] = entry; updated++; }
+        changed.push(entry.id);
+      }
+    }
+    await saveIndex(idx, changed);
+    return { added: added, updated: updated };
+  }
+
   async function importBackupFile(file){
     const trigger = document.getElementById('importBackupBtnTrigger');
     const originalLabel = trigger.textContent;
@@ -3347,27 +3456,18 @@
     try{
       const text = await file.text();
       const backup = JSON.parse(text);
-      if(!backup || !Array.isArray(backup.index) || typeof backup.docs !== 'object'){
-        alert("That doesn't look like a quotations backup file.");
-        return;
-      }
-      const idx = await loadIndex();
-      let added = 0, updated = 0;
-      for(const entry of backup.index){
-        const docState = backup.docs[entry.id];
-        if(!docState) continue;
-        const i = idx.findIndex(e => e.id === entry.id);
-        if(i === -1 || (entry.updatedAt||0) > (idx[i].updatedAt||0)){
-          if(!entry.createdBy) entry.createdBy = (i > -1 && idx[i].createdBy) ? idx[i].createdBy : currentUserEmail();
-          await savePhotoBlobsForDoc(entry.id, docState);
-          const lightState = stripPhotoOriginals(docState);
-          await storageAdapter.set(docKey(entry.id), JSON.stringify(lightState), false);
-          if(i === -1){ idx.push(entry); added++; } else { idx[i] = entry; updated++; }
+      let result;
+      try{
+        result = await mergeBackup(backup);
+      }catch(err){
+        if(err && err.message === 'not a backup'){
+          alert("That doesn't look like a quotations backup file.");
+          return;
         }
+        throw err;
       }
-      await saveIndex(idx);
       renderList();
-      alert('Backup restored: ' + added + ' new quotation(s), ' + updated + ' updated. Existing newer quotations were left as-is.');
+      alert('Backup restored: ' + result.added + ' new quotation(s), ' + result.updated + ' updated. Existing newer quotations were left as-is.');
     }catch(err){
       console.error('Import failed', err);
       alert("Couldn't read that backup file — make sure it's a backup downloaded from this tool's \"⇩ Backup\" button.");
@@ -3451,7 +3551,7 @@
       const newEntry = Object.assign({id:newId}, summarizeStateOnly(newId, state));
       newEntry.createdBy = currentUserEmail();
       idx.unshift(newEntry);
-      await saveIndex(idx);
+      await saveIndex(idx, [newId]);
       renderList();
       const brokenCount = missingCount + failedCount;
       if(brokenCount > 0){
@@ -3482,14 +3582,14 @@
     if(!confirm('Move quotation "' + (label||'this quotation') + '" to Trash? You can restore it later.')) return;
     const idx = await loadIndex();
     const i = idx.findIndex(e => e.id === id);
-    if(i > -1){ idx[i].deletedAt = Date.now(); await saveIndex(idx); }
+    if(i > -1){ idx[i].deletedAt = Date.now(); await saveIndex(idx, [id]); }
     renderList();
   }
 
   async function restoreDoc(id){
     const idx = await loadIndex();
     const i = idx.findIndex(e => e.id === id);
-    if(i > -1){ delete idx[i].deletedAt; await saveIndex(idx); }
+    if(i > -1){ delete idx[i].deletedAt; await saveIndex(idx, [id]); }
     renderList();
   }
 
@@ -3510,7 +3610,7 @@
     if(!confirm('Move quotation "' + label + '" to Trash? You can restore it later from the Trash on the main page.')) return;
     const idx = await loadIndex();
     const i = idx.findIndex(e => e.id === currentDocId);
-    if(i > -1){ idx[i].deletedAt = Date.now(); await saveIndex(idx); }
+    if(i > -1){ idx[i].deletedAt = Date.now(); await saveIndex(idx, [currentDocId]); }
     showListView();
   });
   function addItemSilent(){ items.push(newItem()); renderItems(); }
@@ -3624,7 +3724,13 @@
       const entry = Object.assign({id: docId}, summarize(docId, state));
       entry.createdBy = (i > -1 && idx[i].createdBy) ? idx[i].createdBy : currentUserEmail();
       if(i > -1) idx[i] = entry; else idx.unshift(entry);
-      await saveIndex(idx);
+      try{
+        await saveIndex(idx, [docId]);
+      }catch(indexErr){
+        console.error('Quotation saved but the list did not update', indexErr);
+        note.textContent = 'Saved the quotation. The list will catch up on the next save.';
+        return;
+      }
       if(failedPhotos > 0){
         note.textContent = (failedPhotos === 1 ? '1 photo' : failedPhotos + ' photos') + " didn't save — keep this tab open, it will retry";
       }else{
@@ -3649,23 +3755,39 @@
   }
   // Safety net so nothing typed gets lost if the tab is closed/switched right after typing —
   // same idea as Google Docs saving immediately when you navigate away.
-  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flushSave(); });
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'hidden') flushSave();
+    else if(sb && authSession && document.body.classList.contains('view-list')) renderList();
+  });
   window.addEventListener('pagehide', flushSave);
   window.addEventListener('beforeunload', flushSave);
 
-  async function migrateLegacyDraftIfAny(){
+  async function migrateLegacyDraftIfAny(adapter){
+    const store = adapter || storageAdapter;
     try{
-      const res = await storageAdapter.get(LEGACY_DRAFT_KEY, false);
+      const res = await store.get(LEGACY_DRAFT_KEY, false);
       if(!res || !res.value) return;
       const state = JSON.parse(res.value);
       const id = uid('doc');
-      await savePhotoBlobsForDoc(id, state);
-      const lightState = stripPhotoOriginals(state);
-      await storageAdapter.set(docKey(id), JSON.stringify(lightState), false);
-      const idx = await loadIndex();
-      idx.unshift(Object.assign({id:id}, summarizeStateOnly(id, state)));
-      await saveIndex(idx);
-      await storageAdapter.delete(LEGACY_DRAFT_KEY, false);
+      // Write the old single draft into the same store it was found in. When the
+      // shared library is on, that store is this browser, and Import uploads it later.
+      const previous = storageAdapter;
+      storageAdapter = store;
+      try{
+        await savePhotoBlobsForDoc(id, state);
+        const lightState = stripPhotoOriginals(state);
+        await store.set(docKey(id), JSON.stringify(lightState), false);
+        let idx = [];
+        try{
+          const existing = await store.get(INDEX_KEY, false);
+          if(existing && existing.value) idx = JSON.parse(existing.value) || [];
+        }catch(e){ idx = []; }
+        idx.unshift(Object.assign({id:id}, summarizeStateOnly(id, state)));
+        await store.set(INDEX_KEY, JSON.stringify(idx), false);
+        await store.delete(LEGACY_DRAFT_KEY, false);
+      }finally{
+        storageAdapter = previous;
+      }
     }catch(err){
       // Best-effort, one-time check for a legacy single-draft format. Whether it's genuinely
       // absent or a transient read hiccup, there's nothing actionable for the person here —
@@ -3679,10 +3801,456 @@
   document.getElementById('docDate').addEventListener('focus', function(){ this._before = snapshotNow(); });
   document.getElementById('docDate').addEventListener('input', function(){ scheduleSave(); commitHistory(this._before); this._before = snapshotNow(); });
 
+  // ---------------- Shared library (Supabase) ----------------
+  function quoteRowFromDb(row){
+    const entry = {
+      id: row.id,
+      docNo: row.doc_no || 'Untitled',
+      docType: row.doc_type === 'invoice' ? 'invoice' : 'quotation',
+      client: row.client || '',
+      date: row.doc_date || '',
+      result: row.result || '',
+      total: row.total || '',
+      updatedAt: Number(row.updated_at) || 0
+    };
+    if(row.deleted_at) entry.deletedAt = Number(row.deleted_at);
+    if(row.created_by) entry.createdBy = row.created_by;
+    return entry;
+  }
+  function isCounterKey(key){
+    return /^(docno_month_|invno_month_)\d{6}$/.test(key || '');
+  }
+  function parsePhotoKey(key){
+    const rest = key.slice('qb_photo_'.length);
+    const cut = rest.indexOf('_');
+    return { docId: rest.slice(0, cut), photoId: rest.slice(cut + 1) };
+  }
+  function photoObjectPath(docId, photoId){ return docId + '/' + photoId + '.jpg'; }
+  function dataUrlToBlob(dataUrl){
+    const parts = String(dataUrl).split(',');
+    const mime = ((parts[0].match(/:(.*?);/) || [])[1]) || 'image/jpeg';
+    const bin = atob(parts[1] || '');
+    const arr = new Uint8Array(bin.length);
+    for(let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+  function blobToDataUrl(blob){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error || new Error('could not read photo'));
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function removePhotoFolder(docId){
+    const listed = await sb.storage.from('quote-photos').list(docId, { limit: 1000 });
+    if(listed.error || !listed.data || !listed.data.length) return;
+    const paths = listed.data.filter(f => f && f.name && f.name !== '.emptyFolderPlaceholder').map(f => docId + '/' + f.name);
+    if(!paths.length) return;
+    const removed = await sb.storage.from('quote-photos').remove(paths);
+    if(removed.error) throw removed.error;
+  }
+  function createCloudAdapter(){
+    const photoCache = new Map();
+    return {
+      async get(key){
+        if(key === 'qb_pref'){ const a = await pickLocalAdapter(); return a.get(key); }
+        if(key === INDEX_KEY){
+          const { data, error } = await sb.from('quotes').select('id, doc_no, doc_type, client, doc_date, result, total, updated_at, deleted_at, created_by');
+          if(error) throw error;
+          return { key: key, value: JSON.stringify((data || []).map(quoteRowFromDb)), shared: true };
+        }
+        if(key.indexOf('qb_doc_') === 0){
+          const id = key.slice('qb_doc_'.length);
+          const { data, error } = await sb.from('quotes').select('body').eq('id', id).maybeSingle();
+          if(error) throw error;
+          if(!data || data.body == null) throw new Error('not found');
+          const body = (typeof data.body === 'string') ? data.body : JSON.stringify(data.body);
+          return { key: key, value: body, shared: true };
+        }
+        if(key.indexOf('qb_photo_') === 0){
+          if(photoCache.has(key)) return { key: key, value: photoCache.get(key), shared: true };
+          const parts = parsePhotoKey(key);
+          const downloaded = await sb.storage.from('quote-photos').download(photoObjectPath(parts.docId, parts.photoId));
+          if(downloaded.error || !downloaded.data) throw new Error('not found');
+          const dataUrl = await blobToDataUrl(downloaded.data);
+          photoCache.set(key, dataUrl);
+          return { key: key, value: dataUrl, shared: true };
+        }
+        if(isCounterKey(key)){
+          const { data, error } = await sb.from('counters').select('value').eq('key', key).maybeSingle();
+          if(error) throw error;
+          if(!data) throw new Error('not found');
+          return { key: key, value: String(data.value), shared: true };
+        }
+        throw new Error('not found');
+      },
+      async set(key, value){
+        if(key === 'qb_pref'){ const a = await pickLocalAdapter(); return a.set(key, value); }
+        if(key.indexOf('qb_doc_') === 0){
+          const id = key.slice('qb_doc_'.length);
+          let body;
+          try{ body = JSON.parse(value); }catch(e){ throw new Error('quote could not be saved'); }
+          const { error } = await sb.rpc('save_quote_body', { p_id: id, p_body: body });
+          if(error) throw error;
+          return { key: key, value: value, shared: true };
+        }
+        if(key.indexOf('qb_photo_') === 0){
+          const parts = parsePhotoKey(key);
+          const prepared = window.QBPhoto ? await window.QBPhoto.recompressDataUrl(value) : value;
+          const blob = dataUrlToBlob(prepared);
+          const uploaded = await sb.storage.from('quote-photos').upload(photoObjectPath(parts.docId, parts.photoId), blob, {
+            contentType: 'image/jpeg',
+            upsert: true,
+            cacheControl: '3600'
+          });
+          if(uploaded.error) throw uploaded.error;
+          photoCache.set(key, prepared);
+          return { key: key, value: prepared, shared: true };
+        }
+        if(isCounterKey(key)){
+          const n = parseInt(value, 10);
+          if(isFinite(n) && n > 0){
+            const { error } = await sb.rpc('raise_counter_at_least', { p_key: key, p_value: n });
+            if(error) throw error;
+          }
+          return { key: key, value: value, shared: true };
+        }
+        if(key === INDEX_KEY) return { key: key, value: value, shared: true };
+        throw new Error('unsupported key');
+      },
+      async delete(key){
+        if(key === 'qb_pref'){ const a = await pickLocalAdapter(); return a.delete(key); }
+        if(key.indexOf('qb_photo_') === 0){
+          const parts = parsePhotoKey(key);
+          photoCache.delete(key);
+          const removed = await sb.storage.from('quote-photos').remove([photoObjectPath(parts.docId, parts.photoId)]);
+          if(removed.error) throw removed.error;
+          return { key: key, deleted: true, shared: true };
+        }
+        if(key.indexOf('qb_doc_') === 0){
+          const id = key.slice('qb_doc_'.length);
+          await removePhotoFolder(id);
+          const { error } = await sb.from('quotes').delete().eq('id', id);
+          if(error) throw error;
+          return { key: key, deleted: true, shared: true };
+        }
+        throw new Error('not found');
+      },
+      async list(prefix){
+        const { data, error } = await sb.from('quotes').select('id');
+        if(error) throw error;
+        const keys = (data || []).map(r => 'qb_doc_' + r.id).filter(k => !prefix || k.indexOf(prefix) === 0);
+        return { keys: keys, shared: true };
+      },
+      async increment(key){
+        const { data, error } = await sb.rpc('increment_counter', { p_key: key });
+        if(error) throw error;
+        return data;
+      },
+      async upsertQuoteMetas(entries){
+        for(const entry of entries){
+          const patch = {
+            doc_no: entry.docNo || '',
+            doc_type: entry.docType === 'invoice' ? 'invoice' : 'quotation',
+            client: entry.client || '',
+            doc_date: entry.date || '',
+            result: entry.result || '',
+            total: entry.total || '',
+            updated_at: Number(entry.updatedAt) || 0,
+            deleted_at: entry.deletedAt ? Number(entry.deletedAt) : null
+          };
+          if(entry.createdBy) patch.created_by = entry.createdBy;
+          const updated = await sb.from('quotes').update(patch).eq('id', entry.id).select('id');
+          if(updated.error) throw updated.error;
+          if(!updated.data || !updated.data.length){
+            const inserted = await sb.from('quotes').insert(Object.assign({ id: entry.id, body: {} }, patch));
+            if(inserted.error) throw inserted.error;
+          }
+        }
+      }
+    };
+  }
+
+  function setAuthError(text){
+    const el = document.getElementById('authError');
+    if(el) el.textContent = text || '';
+  }
+  function showAuthGate(message, withForm){
+    document.documentElement.classList.add('qb-needs-auth');
+    const form = document.getElementById('authForm');
+    const status = document.getElementById('authStatus');
+    if(form) form.hidden = !withForm;
+    if(status){
+      status.hidden = !message;
+      status.textContent = message || '';
+    }
+    if(withForm) setAuthError('');
+  }
+  function enterApp(){
+    document.documentElement.classList.remove('qb-needs-auth');
+    document.body.classList.add('mode-cloud');
+    if(authRole === 'owner') document.body.classList.add('role-owner');
+    else document.body.classList.remove('role-owner');
+    const emailEl = document.getElementById('accountEmail');
+    if(emailEl) emailEl.textContent = currentUserEmail();
+  }
+  function stripAuthParamsFromUrl(){
+    try{
+      const url = new URL(window.location.href);
+      if(url.searchParams.has('code') || url.hash.indexOf('access_token') !== -1){
+        url.searchParams.delete('code');
+        url.hash = '';
+        history.replaceState({}, '', url.pathname + (url.search ? url.search : ''));
+      }
+    }catch(e){ /* leave the address bar alone */ }
+  }
+  async function loadAccess(){
+    const { data, error } = await sb.rpc('my_access');
+    if(error) return { allowed: false, message: 'Could not check the allowed list. ' + (error.message || 'Try again in a moment.') };
+    const role = (typeof data === 'string') ? data : '';
+    if(role !== 'owner' && role !== 'member'){
+      const email = currentUserEmail();
+      return { allowed: false, message: (email || 'This email') + ' is not on the allowed list. Ask the owner to add it, then sign in again.' };
+    }
+    return { allowed: true, role: role };
+  }
+  async function maybeShowLocalImport(){
+    const btn = document.getElementById('importLocalBtn');
+    if(!btn) return;
+    try{
+      const local = await pickLocalAdapter();
+      const res = await local.get(INDEX_KEY, false);
+      const idx = JSON.parse(res.value || '[]');
+      const n = Array.isArray(idx) ? idx.length : 0;
+      btn.hidden = n === 0;
+      if(n) btn.textContent = '⇧ Import ' + n + ' saved in this browser';
+    }catch(e){
+      btn.hidden = true;
+    }
+  }
+  async function importFromLocalBrowser(){
+    const btn = document.getElementById('importLocalBtn');
+    const local = await pickLocalAdapter();
+    let idx = [];
+    try{
+      const res = await local.get(INDEX_KEY, false);
+      idx = JSON.parse(res.value) || [];
+    }catch(e){ idx = []; }
+    if(!idx.length){ alert('This browser has no saved quotations to import.'); return; }
+    if(!confirm('Upload ' + idx.length + ' quotation(s) from this browser into the shared library? If the same quotation is already online and newer, the online copy is kept. The copies in this browser stay here too.')) return;
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Importing…';
+    try{
+      const docs = {};
+      for(const entry of idx){
+        try{
+          const res = await local.get(docKey(entry.id), false);
+          if(res && res.value){
+            const state = JSON.parse(res.value);
+            await hydratePhotoBlobsForDoc(entry.id, state, local);
+            docs[entry.id] = state;
+          }
+        }catch(e){ /* skip a quotation this browser can no longer read */ }
+      }
+      const result = await mergeBackup({ version: 1, index: idx, docs: docs });
+      await renderList();
+      alert('Imported ' + result.added + ' new quotation(s) and updated ' + result.updated + '. Newer quotations already online were left as they are.');
+      btn.hidden = true;
+    }catch(err){
+      console.error(err);
+      alert("Couldn't import the quotations saved in this browser.");
+      btn.disabled = false;
+      btn.textContent = original;
+    }
+  }
+  async function renderPeople(){
+    const list = document.getElementById('peopleList');
+    const msg = document.getElementById('peopleMsg');
+    list.textContent = '';
+    const { data, error } = await sb.from('allowed_emails').select('email, role').order('email');
+    if(error){ msg.textContent = error.message || 'Could not load the list.'; return; }
+    (data || []).forEach(row => {
+      const li = document.createElement('li');
+      const label = document.createElement('span');
+      const mine = String(row.email || '').toLowerCase() === currentUserEmail().toLowerCase();
+      label.textContent = row.email + (row.role === 'owner' ? ' (owner)' : '') + (mine ? ' — you' : '');
+      li.appendChild(label);
+      if(!mine){
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn-danger';
+        removeBtn.textContent = 'Remove';
+        removeBtn.onclick = async () => {
+          if(!confirm('Remove ' + row.email + '? They will no longer be able to open quotations.')) return;
+          const res = await sb.from('allowed_emails').delete().eq('email', row.email);
+          if(res.error){ msg.textContent = res.error.message || 'Could not remove that email.'; return; }
+          msg.textContent = row.email + ' was removed.';
+          renderPeople();
+        };
+        li.appendChild(removeBtn);
+      }
+      list.appendChild(li);
+    });
+  }
+  function wireSharedLibraryUi(){
+    const signOutBtn = document.getElementById('signOutBtn');
+    if(signOutBtn && !signOutBtn._wired){
+      signOutBtn._wired = true;
+      signOutBtn.addEventListener('click', async () => {
+        if(sb) await sb.auth.signOut();
+        location.reload();
+      });
+    }
+    const refreshBtn = document.getElementById('refreshListBtn');
+    if(refreshBtn && !refreshBtn._wired){
+      refreshBtn._wired = true;
+      refreshBtn.addEventListener('click', () => renderList());
+    }
+    const importBtn = document.getElementById('importLocalBtn');
+    if(importBtn && !importBtn._wired){
+      importBtn._wired = true;
+      importBtn.addEventListener('click', importFromLocalBrowser);
+    }
+    const peopleBtn = document.getElementById('peopleBtn');
+    const peoplePanel = document.getElementById('peoplePanel');
+    if(peopleBtn && peoplePanel && !peopleBtn._wired){
+      peopleBtn._wired = true;
+      peopleBtn.addEventListener('click', () => {
+        peoplePanel.hidden = !peoplePanel.hidden;
+        if(!peoplePanel.hidden) renderPeople();
+      });
+    }
+    const addForm = document.getElementById('addPersonForm');
+    if(addForm && !addForm._wired){
+      addForm._wired = true;
+      addForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('newPersonEmail');
+        const msg = document.getElementById('peopleMsg');
+        const email = input.value.trim().toLowerCase();
+        if(!email || email.indexOf('@') < 1){ msg.textContent = 'Enter an email address.'; return; }
+        const { error } = await sb.from('allowed_emails').insert({ email: email, role: 'member' });
+        if(error){
+          msg.textContent = /duplicate|already exists|23505/i.test(error.message || '') ? 'That email is already on the list.' : (error.message || 'Could not add that email.');
+          return;
+        }
+        input.value = '';
+        msg.textContent = email + ' can create an account and sign in.';
+        renderPeople();
+      });
+    }
+    const authForm = document.getElementById('authForm');
+    if(authForm && !authForm._wired){
+      authForm._wired = true;
+      authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await submitPasswordAuth('signIn');
+      });
+      document.getElementById('signUpBtn').addEventListener('click', () => submitPasswordAuth('signUp'));
+      document.getElementById('googleBtn').addEventListener('click', async () => {
+        setAuthError('');
+        const redirectTo = window.location.origin + window.location.pathname;
+        const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo } });
+        if(error) setAuthError(error.message || 'Google sign-in is not available yet.');
+      });
+    }
+  }
+  async function submitPasswordAuth(kind){
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    setAuthError('');
+    const call = kind === 'signUp'
+      ? sb.auth.signUp({ email: email, password: password })
+      : sb.auth.signInWithPassword({ email: email, password: password });
+    const { data, error } = await call;
+    if(error){
+      const raw = error.message || 'Sign-in failed.';
+      setAuthError(/not on the allowed list/i.test(raw) ? 'That email is not on the allowed list yet. Ask the owner to add it first.' : raw);
+      return;
+    }
+    const liveSession = (data && data.session) || null;
+    if(!liveSession){
+      setAuthError('Account created. Check your email for a confirmation link, then come back and sign in.');
+      return;
+    }
+    authSession = liveSession;
+    const access = await loadAccess();
+    if(!access.allowed){
+      await sb.auth.signOut();
+      authSession = null;
+      setAuthError(access.message);
+      return;
+    }
+    location.reload();
+  }
+
   // ---------------- Boot ----------------
   async function boot(){
+    wireSharedLibraryUi();
+    const cfg = window.QUOTE_BUILDER_CONFIG || {};
+    const supabaseUrl = String(cfg.supabaseUrl || '').trim();
+    const supabaseAnonKey = String(cfg.supabaseAnonKey || '').trim();
+    const cloudWanted = !!(supabaseUrl && supabaseAnonKey);
+    if(cloudWanted){
+      let createClient;
+      try{
+        const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm');
+        createClient = mod.createClient;
+      }catch(e){
+        showAuthGate('The sign-in library did not load. Check the internet connection and reload the page.', false);
+        return;
+      }
+      if(typeof createClient !== 'function'){
+        showAuthGate('The sign-in library did not load. Check the internet connection and reload the page.', false);
+        return;
+      }
+      sb = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
+      });
+      let sessionRes;
+      try{
+        sessionRes = await Promise.race([
+          sb.auth.getSession(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000))
+        ]);
+      }catch(e){
+        showAuthGate('Could not reach the sign-in service. Check the internet connection and the project URL in config.js, then reload.', false);
+        return;
+      }
+      stripAuthParamsFromUrl();
+      authSession = sessionRes && sessionRes.data && sessionRes.data.session;
+      if(!authSession){
+        showAuthGate('', true);
+        return;
+      }
+      let access;
+      try{
+        access = await Promise.race([
+          loadAccess(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000))
+        ]);
+      }catch(e){
+        showAuthGate('Could not check the allowed list. Check the internet connection and reload.', true);
+        return;
+      }
+      if(!access.allowed){
+        await sb.auth.signOut();
+        authSession = null;
+        showAuthGate(access.message, true);
+        return;
+      }
+      authRole = access.role;
+      storageAdapter = createCloudAdapter();
+      storageMode = 'cloud';
+      enterApp();
+      await pickLocalAdapter();
+      await migrateLegacyDraftIfAny(localAdapter);
+      await maybeShowLocalImport();
+    }
     await loadViewPrefs();
-    await migrateLegacyDraftIfAny();
+    if(!cloudWanted) await migrateLegacyDraftIfAny();
     updateUndoRedoButtons();
     updateConvertButtonUI();
     showListView();
