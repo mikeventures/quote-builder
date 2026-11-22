@@ -97,6 +97,7 @@
   }
   .doc-type-badge.quotation{ background:#e4e9ee; color:#4a5568; }
   .doc-type-badge.invoice{ background:#fdecd2; color:#8a5a15; }
+  .doc-type-badge.proposal{ background:#dcefe3; color:#2d6a43; }
 
   /* Grid (card) mode */
   .quote-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:16px; }
@@ -473,12 +474,25 @@
     font-size:10.5px; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-soft);
     margin:16px 0 6px;
   }
+  #termsNotes{ white-space:pre-line; }
   .terms-section [contenteditable]{ color:var(--ink); }
   .bank-block{ font-weight:700; color:var(--ink); margin-top:4px; }
 
   .footer-hint{
     text-align:center; color:#8a9099; font-size:11.5px; margin-top:14px;
   }
+
+
+  /* ---------- Import from AI dialog ---------- */
+  .ai-modal{ background:#1b1e23; border-radius:6px; width:100%; max-width:640px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.6); color:#e7e5df; }
+  .ai-modal .ai-body{ padding:14px 16px; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+  .ai-modal textarea{ width:100%; min-height:190px; resize:vertical; background:#111317; color:#e7e5df; border:1px solid #2e333a; border-radius:4px; padding:10px; font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace; }
+  .ai-modal .ai-status{ font-size:12.5px; min-height:18px; }
+  .ai-modal .ai-status.ok{ color:#9fd8a8; } .ai-modal .ai-status.bad{ color:#e2a79b; }
+  .ai-modal details{ font-size:12.5px; color:#a8adb5; }
+  .ai-modal details summary{ cursor:pointer; color:#e08a2c; font-weight:600; }
+  .ai-modal pre{ white-space:pre-wrap; background:#111317; border:1px solid #2e333a; border-radius:4px; padding:10px; font-size:11.5px; color:#cfd3d8; max-height:220px; overflow:auto; margin:8px 0 0; }
+  .ai-foot{ display:flex; gap:8px; justify-content:flex-end; padding:12px 16px; border-top:1px solid #2e333a; flex-wrap:wrap; }
 
   /* ---------- Modal: annotator ---------- */
   .modal-overlay{
@@ -555,6 +569,16 @@
     .toolbar button{ padding:8px 10px; font-size:12px; }
   }
 
+  /* ---------- Proposal mode: same editor, no pricing anywhere ---------- */
+  body.proposal-mode .items-grid-header, body.proposal-mode .items-grid{
+    grid-template-columns: var(--photo-fr) var(--desc-fr);
+  }
+  body.proposal-mode .head-cell.num,
+  body.proposal-mode .cell.qty-cell, body.proposal-mode .cell.price-cell, body.proposal-mode .cell.total-cell,
+  body.proposal-mode .totals-wrap, body.proposal-mode .fin-block{ display:none !important; }
+  body.proposal-mode .sheet-wrap{ min-width:0; }
+  body.proposal-mode #exportExcelBtn{ display:none; }
+
   /* ---------- No-print / print ---------- */
   @media print{
     .no-print{ display:none !important; }
@@ -593,6 +617,7 @@
     <button class="btn-manual editor-only" id="manualModeBtn">🛠 Manual layout</button>
     <button class="btn-ghost editor-only" id="resetLayoutBtn" title="Reset column widths back to default">↺ Reset layout</button>
     <button class="btn-danger editor-only" id="deleteDocBtn">Delete quotation</button>
+    <button class="btn-manual editor-only" id="makeProposalBtn" title="Make a copy of this document as a proposal / report with no pricing">📄 Create proposal</button>
     <button class="btn-manual editor-only" id="convertInvoiceBtn" title="Turn this quotation into an invoice">🧾 Convert to Invoice</button>
     <button class="btn-ghost editor-only" id="exportExcelBtn" title="Downloads an .xlsx with the quotation details (needs internet the first time, to load the export library)">Export Excel</button>
     <button class="btn-primary editor-only" id="printBtn" title="Opens your browser's print dialog — choose Save as PDF as the destination">Save as PDF</button>
@@ -606,8 +631,9 @@
         <div class="list-header-actions">
           <button class="btn-ghost" id="exportTrackerBtn" title="Download every quotation as one tracking sheet (No / Client / Address / Quotation No / Inspection / Send date / Result)">📋 Export tracker</button>
           <button class="btn-ghost" id="exportBackupBtn" title="Download all your quotations as one backup file">⇩ Backup</button>
-          <button class="btn-ghost" id="importBackupBtnTrigger" title="Restore quotations from a backup file">⇧ Restore</button>
-          <input type="file" id="importBackupInput" accept="application/json" style="display:none">
+          <button class="btn-ghost" id="importBackupBtnTrigger" title="Restore quotations from a backup file, or add a quote from an AI-made .json file">⇧ Restore</button>
+          <button class="btn-primary" id="importAIBtn" title="Paste a quotation written by an AI bot (Grok, ChatGPT, Claude…) and turn it into an editable quotation">🤖 Import from AI</button>
+          <input type="file" id="importBackupInput" accept=".json,.txt,application/json,text/plain" style="display:none">
           <button class="btn-ghost" id="trashToggleBtn">🗑 Trash</button>
         </div>
       </div>
@@ -728,18 +754,23 @@
       </div>
 
       <div class="terms-section">
-        <h4>Payment Terms</h4>
-        <div id="termsPayment" contenteditable="true">CASH TERM. Deposit is 50% of the total amount. Remaining 50% payable upon completion of the work (subject to progressive payment for larger projects).</div>
+        <h4 class="fin-block">Payment Terms</h4>
+        <div id="termsPayment" class="fin-block" contenteditable="true">CASH TERM. Deposit is 50% of the total amount. Remaining 50% payable upon completion of the work (subject to progressive payment for larger projects).</div>
 
         <h4>Lead Time</h4>
         <div id="termsLead" contenteditable="true">3–5 working days upon receipt of Official Purchase Order, subject to material availability.</div>
 
         <h4>Notes</h4>
-        <div id="termsNotes" contenteditable="true">We hope that our quotation is favourable to you and look forward to receiving your valued order. If you require further clarification, please do not hesitate to contact us. The Company reserves the right to revise this quotation at any time.</div>
+        <div id="termsNotes" contenteditable="true">We hope that our quotation is favourable to you and look forward to receiving your valued order. If you require further clarification, please do not hesitate to contact us. The Company reserves the right to revise this quotation at any time.
 
-        <h4>Payment To</h4>
-        <div id="termsPaymentToName" contenteditable="true">RENOHAUS SOLUTIONS (M) SDN BHD</div>
-        <div class="bank-block" id="termsBank" contenteditable="true">CIMB Bank Berhad — 86-0608450-7</div>
+Warranty:
+10 years warranty covers the overlapping &amp; upturn of the waterproofing membrane on concrete slabs installed by our company.
+3 years warranty on flashing/metal deck/ridge/awning.
+This warranty does not cover damages resulting from misuse, neglect, accidents, alterations, damages caused by third-party actions, including but not limited to, unauthorized alterations, construction activities, or intentional damage.</div>
+
+        <h4 class="fin-block">Payment To</h4>
+        <div id="termsPaymentToName" class="fin-block" contenteditable="true">RENOHAUS SOLUTIONS (M) SDN BHD</div>
+        <div class="bank-block fin-block" id="termsBank" contenteditable="true">CIMB Bank Berhad — 86-0608450-7</div>
       </div>
 
       <div class="footer-hint no-print">Click any text to edit it, including the "Quotation" title. Each description box has its own B / I / U / font-size toolbar, its own resize handle, and "+ Add description box" to stack another one. Qty / Price / Total accept any text, and blank is fine. Drag a photo to pan, corner handle to resize, slider to zoom, pencil to draw, arrow tool to point things out (drag its tip to resize and rotate), "Aa" to add text. Drag the "⇅ Move line" grip at the top of any cell (or use the ↑ / ↓ buttons) to reorder a whole line — photo, description, qty, price and total move together. Toggle "Manual layout" to drag column widths. Undo / Redo (top bar, or Ctrl+Z / Ctrl+Shift+Z) cover the whole quotation.</div>
@@ -791,6 +822,25 @@
     </div>
   </div>
 
+<div class="modal-overlay no-print" id="aiImportOverlay">
+  <div class="ai-modal" role="dialog" aria-label="Import quotation from AI">
+    <div class="annot-head"><span class="tick"></span>Import from AI<span class="hint">creates a normal, editable quotation</span></div>
+    <div class="ai-body">
+      <div style="font-size:12.5px;color:#a8adb5">Paste what your AI bot (Grok etc.) produced. Extra text around it is fine — only the quotation data is picked out.</div>
+      <textarea id="aiImportText" placeholder='Paste here…  {"client":{"name":"…"},"items":[{"description":"…","qty":1,"price":100}]}' spellcheck="false"></textarea>
+      <div class="ai-status" id="aiImportStatus"></div>
+      <details>
+        <summary>Instructions to give your AI bot</summary>
+        <pre id="aiImportPrompt"></pre>
+        <button class="btn-ghost" id="aiCopyPromptBtn" style="margin-top:8px">Copy instructions</button>
+      </details>
+    </div>
+    <div class="ai-foot">
+      <button class="btn-ghost" id="aiImportCancel">Cancel</button>
+      <button class="btn-primary" id="aiImportGo" disabled>Create quotation</button>
+    </div>
+  </div>
+</div>
 <script>
 (function(){
   "use strict";
@@ -976,7 +1026,7 @@
   const DEFAULT_W = 420, DEFAULT_H = 420;
   const MIN_W = 100, MIN_H = 100, MAX_W = 700, MAX_H = 700;
   const DEFAULT_ROW_H = 420;
-  const DEFAULT_DESC_HTML = '<b>Roof waterproofing</b><br><br>Torch on membrane mineral grey<br>Heavy duty bituminous sheet 4.5kg/m\u00B2<br>To apply torch on membrane on concrete slab<br>on highlighted box<br><br><b>Method:</b><br>-To clean the slab surface<br>-To apply primer on the slab<br>-To apply torch on membrane<br>-To cover membrane up to 100mm wall upturn(if applicable)<br>-to use waterproofing liquid at areas<br>unreachable by membrane';
+  const DEFAULT_DESC_HTML = '<b>Roof waterproofing</b><br><br>Torch on membrane mineral grey<br>Heavy duty bituminous sheet 4.5kg/m\u00B2<br>To apply torch on membrane on highlighted box<br><br><b>Method:</b><br>-To clean the slab surface<br>-To apply primer on the slab<br>-To apply torch on membrane<br>-To cover membrane up to 100mm wall upturn(if applicable)<br>-to use waterproofing liquid at areas<br>unreachable by membrane';
 
   const sheetWrap = document.getElementById('sheetWrap');
   let layout = { photoFr:60, descFr:40, qtyPx:120, pricePx:80, totalPx:130 };
@@ -999,6 +1049,7 @@
   }
   applyLayoutVars();
 
+  function normDocType(t){ return (t === 'invoice' || t === 'proposal') ? t : 'quotation'; }
   function uid(prefix){ return prefix + (Date.now().toString(36)) + Math.random().toString(36).slice(2,6); }
 
   document.getElementById('docDate').valueAsDate = new Date();
@@ -1292,12 +1343,6 @@
         inner.appendChild(img);
         thumb.appendChild(inner);
 
-        if(photo.marks && photo.marks.length){
-          const badge = document.createElement('div');
-          badge.className = 'annot-badge';
-          badge.textContent = 'MARKED';
-          thumb.appendChild(badge);
-        }
 
         const rm = document.createElement('button');
         rm.className = 'rm-photo no-print';
@@ -2585,7 +2630,7 @@
         return;
       }
       const idx = await loadIndex();
-      const live = (idx || []).filter(e => e && !e.deletedAt);
+      const live = (idx || []).filter(e => e && !e.deletedAt && e.docType !== 'proposal');
       if(!live.length){ alert('Nothing to export yet — there are no saved quotations.'); return; }
 
       btn.textContent = 'Reading…';
@@ -2668,7 +2713,8 @@
   // first saved — so an abandoned draft consumes its number instead of leaking it to the next one.
   const DOC_KINDS = {
     quotation: { prefix: 'M/RQ', counter: 'docno_month_' },
-    invoice:   { prefix: 'M/IV', counter: 'invno_month_' }
+    invoice:   { prefix: 'M/IV', counter: 'invno_month_' },
+    proposal:  { prefix: 'M/PR', counter: 'propno_month_' }
   };
 
   function monthStamp(d){
@@ -2753,7 +2799,12 @@
   let originalQuoteNo = '';
   function updateConvertButtonUI(){
     const btn = document.getElementById('convertInvoiceBtn');
-    if(docType === 'invoice'){
+    document.body.classList.toggle('proposal-mode', docType === 'proposal');
+    document.getElementById('makeProposalBtn').style.display = (docType === 'proposal') ? 'none' : '';
+    if(docType === 'proposal'){
+      btn.textContent = '📄 Proposal (no prices)';
+      btn.disabled = true;
+    } else if(docType === 'invoice'){
       btn.textContent = originalQuoteNo ? ('🧾 Invoice (from ' + originalQuoteNo + ')') : '🧾 Invoice';
       btn.disabled = true;
     } else {
@@ -2762,7 +2813,7 @@
     }
   }
   document.getElementById('convertInvoiceBtn').addEventListener('click', async () => {
-    if(docType === 'invoice') return;
+    if(docType !== 'quotation') return;
     if(!confirm('Convert this quotation to an invoice? It will get a new invoice number (the quotation number is kept for reference), and the title changes to "INVOICE". This can still be undone with Ctrl+Z right after.')) return;
     const before = snapshotNow();
     originalQuoteNo = document.getElementById('docNo').value;
@@ -2804,7 +2855,10 @@
       return false;
     }
   }
-  async function savePhotoBlobsForDoc(docId, state){
+  async function savePhotoBlobsForDoc(docId, state, force){
+    // force=true: write every photo regardless of the live editor's _blobSaved flags. Needed when
+    // saving under a DIFFERENT doc id (duplicate): the copy reuses the source's item/photo ids, so
+    // the live-editor lookup below would wrongly say "already saved" and skip the copy.
     // Only (re)saves photos not already confirmed saved — keeps routine autosaves cheap
     // even with many photos, since each photo's image data only needs to be written once.
     // Returns the count of photos that failed to save, so the caller can surface it instead
@@ -2814,10 +2868,10 @@
       for(const p of (it.photos||[])){
         const liveItem = items.find(i => i.id === it.id);
         const livePhoto = liveItem && liveItem.photos.find(ph => ph.id === p.id);
-        if(livePhoto && livePhoto._blobSaved) continue;
+        if(!force && livePhoto && livePhoto._blobSaved) continue;
         const ok = await savePhotoBlob(docId, p);
         if(ok){
-          if(livePhoto) livePhoto._blobSaved = true;
+          if(livePhoto && !force) livePhoto._blobSaved = true;
         }else{
           failedCount++;
           // Deliberately NOT marking _blobSaved on failure, so the next autosave retries it.
@@ -2830,16 +2884,30 @@
     // Returns the count of photos whose original blob couldn't be found in storage, so
     // callers (e.g. duplicateDoc) can warn instead of silently producing missing photos.
     let missingCount = 0;
+    let allPhotoKeys = null;
     for(const it of (state.items||[])){
       for(const p of (it.photos||[])){
         if(p.original) continue; // already have it (e.g. undo/redo snapshot, backup restore)
         try{
           const res = await storageAdapter.get(photoKey(docId, p.id), false);
-          if(res && res.value){ p.original = res.value; } else { missingCount++; }
-        }catch(e){
-          missingCount++;
-          console.error('Could not load a photo (it may show as missing)', e);
-        }
+          if(res && res.value){ p.original = res.value; continue; }
+        }catch(e){ /* not stored under this document — try recovery below */ }
+        // Recovery: duplicates reuse the source's photo ids, so the same image usually still
+        // exists under the document it was copied from (e.g. a duplicate made by an older
+        // version that failed to copy photos). Find it by photo id and use that.
+        try{
+          if(allPhotoKeys === null){
+            const l = await storageAdapter.list('qb_photo_', false);
+            allPhotoKeys = (l && l.keys) || [];
+          }
+          const tail = '_' + p.id;
+          const hit = allPhotoKeys.find(k => k.length > tail.length && k.slice(-tail.length) === tail);
+          if(hit){
+            const r2 = await storageAdapter.get(hit, false);
+            if(r2 && r2.value){ p.original = r2.value; p._recovered = true; continue; }
+          }
+        }catch(e){ console.error('Photo recovery lookup failed', e); }
+        missingCount++;
       }
     }
     return missingCount;
@@ -2892,11 +2960,11 @@
     return {
       id: id,
       docNo: state.docNo || 'Untitled',
-      docType: state.docType === 'invoice' ? 'invoice' : 'quotation',
+      docType: normDocType(state.docType),
       client: client,
       date: state.docDate || '',
       result: (state.tracking && state.tracking.trackResult) || '',
-      total: document.getElementById('grandTotal').textContent,
+      total: state.docType === 'proposal' ? '' : document.getElementById('grandTotal').textContent,
       updatedAt: Date.now()
     };
   }
@@ -2960,8 +3028,8 @@
   }
 
   function typeBadgeHTML(docType){
-    const t = docType === 'invoice' ? 'invoice' : 'quotation';
-    return '<span class="doc-type-badge ' + t + '">' + (t === 'invoice' ? 'Invoice' : 'Quote') + '</span>';
+    const t = normDocType(docType);
+    return '<span class="doc-type-badge ' + t + '">' + (t === 'invoice' ? 'Invoice' : (t === 'proposal' ? 'Proposal' : 'Quote')) + '</span>';
   }
 
   function updateTrashBulkBar(filteredCount){
@@ -3346,9 +3414,17 @@
     trigger.disabled = true;
     try{
       const text = await file.text();
-      const backup = JSON.parse(text);
+      let backup = null;
+      try{ backup = JSON.parse(text); }catch(e){ /* not plain JSON — may still be AI text */ }
       if(!backup || !Array.isArray(backup.index) || typeof backup.docs !== 'object'){
-        alert("That doesn't look like a quotations backup file.");
+        // Not a full backup: maybe a quotation written by an AI bot (same format as "Import from AI").
+        const res = await aiImportCreate(text);
+        if(res && res.id){
+          alert('Imported new quotation ' + res.docNo + ' (' + res.count + ' item(s)). It is now in your list.');
+          renderList();
+        } else if(res && res.error){
+          alert("That doesn't look like a quotations backup or an AI quotation file. " + res.error);
+        }
         return;
       }
       const idx = await loadIndex();
@@ -3359,7 +3435,7 @@
         const i = idx.findIndex(e => e.id === entry.id);
         if(i === -1 || (entry.updatedAt||0) > (idx[i].updatedAt||0)){
           if(!entry.createdBy) entry.createdBy = (i > -1 && idx[i].createdBy) ? idx[i].createdBy : currentUserEmail();
-          await savePhotoBlobsForDoc(entry.id, docState);
+          await savePhotoBlobsForDoc(entry.id, docState, true);
           const lightState = stripPhotoOriginals(docState);
           await storageAdapter.set(docKey(entry.id), JSON.stringify(lightState), false);
           if(i === -1){ idx.push(entry); added++; } else { idx[i] = entry; updated++; }
@@ -3402,6 +3478,9 @@
       updateUndoRedoButtons();
       updateConvertButtonUI();
       showEditorView();
+      // Photos recovered from another copy (see hydratePhotoBlobsForDoc) must be written under
+      // THIS document too, otherwise they'd be lost again the next time it is duplicated/opened.
+      if(items.some(it => it.photos.some(ph => ph.original && !ph._blobSaved))) scheduleSave();
     }catch(err){
       console.error('Open failed', err);
       alert('Something went wrong opening that quotation.');
@@ -3441,10 +3520,10 @@
       const res = await storageAdapter.get(docKey(id), false);
       if(!res || !res.value) return;
       const state = JSON.parse(res.value);
-      state.docNo = (state.docType === 'invoice') ? (await nextInvoiceNo()) : (await nextDocNo());
+      state.docNo = await nextNumberedDoc(normDocType(state.docType));
       const newId = uid('doc');
       const missingCount = await hydratePhotoBlobsForDoc(id, state);
-      const failedCount = await savePhotoBlobsForDoc(newId, state);
+      const failedCount = await savePhotoBlobsForDoc(newId, state, true);
       const lightState = stripPhotoOriginals(state);
       await storageAdapter.set(docKey(newId), JSON.stringify(lightState), false);
       const idx = await loadIndex();
@@ -3464,6 +3543,44 @@
       alert('Something went wrong duplicating that quotation.');
     }
   }
+  // Copy a saved document into a new, fully editable PROPOSAL (same photos/descriptions, no pricing shown).
+  const DEFAULT_QUOTE_INTRO = 'Thank you for your inquiry. We are pleased to submit our quote as follows:';
+  async function makeProposalFrom(id){
+    const res = await storageAdapter.get(docKey(id), false);
+    if(!res || !res.value) throw new Error('source missing');
+    const state = JSON.parse(res.value);
+    const missingCount = await hydratePhotoBlobsForDoc(id, state);
+    state.docType = 'proposal';
+    state.originalQuoteNo = '';
+    state.docNo = await nextNumberedDoc('proposal');
+    state.docDate = new Date().toISOString().slice(0,10);
+    state.tracking = {};
+    state.fields = state.fields || {};
+    state.fields.docTitle = 'Proposal';
+    const intro = String(state.fields.introLine || '').trim();
+    if(!intro || intro === DEFAULT_QUOTE_INTRO) state.fields.introLine = 'Thank you for your inquiry. We are pleased to submit our proposal as follows:';
+    const newId = uid('doc');
+    const failedCount = await savePhotoBlobsForDoc(newId, state, true);
+    await storageAdapter.set(docKey(newId), JSON.stringify(stripPhotoOriginals(state)), false);
+    const idx = await loadIndex();
+    idx.unshift(Object.assign({id:newId, createdBy: currentUserEmail()}, summarizeStateOnly(newId, state)));
+    await saveIndex(idx);
+    return { id: newId, broken: missingCount + failedCount };
+  }
+  document.getElementById('makeProposalBtn').addEventListener('click', async () => {
+    if(!currentDocId) return;
+    if(!confirm('Create a proposal from this document? It becomes a NEW, fully editable document with the same photos and descriptions but no prices, totals or payment terms. This document is left untouched.')) return;
+    try{
+      await performSave();   // make sure what's on screen is what gets copied
+      const r = await makeProposalFrom(currentDocId);
+      await openDoc(r.id);
+      if(r.broken > 0) alert(r.broken + ' photo(s) could not be copied — re-upload them where you see "Photo failed to save".');
+    }catch(err){
+      console.error('Create proposal failed', err);
+      alert('Something went wrong creating the proposal.');
+    }
+  });
+
   function summarizeStateOnly(id, state){
     let client = '';
     if(state.fields && state.fields.billName) client = state.fields.billName.split('\n')[0].trim();
@@ -3475,7 +3592,7 @@
       const sym = state.currency !== undefined ? state.currency : 'RM';
       total = (sym ? sym+' ' : '') + grand.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
     }catch(e){ /* ignore */ }
-    return { docNo: state.docNo || 'Untitled', docType: state.docType === 'invoice' ? 'invoice' : 'quotation', client: client, date: state.docDate || '', result: (state.tracking && state.tracking.trackResult) || '', total: total, updatedAt: Date.now() };
+    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: (state.tracking && state.tracking.trackResult) || '', total: (state.docType === 'proposal' ? '' : total), updatedAt: Date.now() };
   }
 
   async function deleteDoc(id, label){
@@ -3550,7 +3667,7 @@
   async function applyState(state){
     document.getElementById('docNo').value = state.docNo || '';
     if(state.docDate) document.getElementById('docDate').value = state.docDate;
-    docType = state.docType === 'invoice' ? 'invoice' : 'quotation';
+    docType = normDocType(state.docType);
     originalQuoteNo = state.originalQuoteNo || '';
     if(state.currency !== undefined) document.getElementById('currencySelect').value = state.currency;
     if(state.logo){
@@ -3593,7 +3710,7 @@
           const obj = {
             id: p.id||uid('ph'), original:p.original, marks:p.marks||[], w:p.w, h:p.h, imgEl:null,
             dispW: p.dispW||DEFAULT_W, dispH: p.dispH||DEFAULT_H, zoom: p.zoom||1, panX: p.panX||0, panY: p.panY||0,
-            _blobSaved: true
+            _blobSaved: !p._recovered
           };
           if(p.original){
             const img = new Image();
@@ -3679,6 +3796,191 @@
   document.getElementById('docDate').addEventListener('focus', function(){ this._before = snapshotNow(); });
   document.getElementById('docDate').addEventListener('input', function(){ scheduleSave(); commitHistory(this._before); this._before = snapshotNow(); });
 
+
+  // ---------------- Import from AI ----------------
+  // An AI bot writes a small JSON description of a quotation; this turns it into a normal saved
+  // document (same shape as any other), so it can be opened, edited, duplicated and backed up.
+  const AI_PROMPT = [
+    'Write the quotation as ONE JSON object and nothing else (no commentary). Use exactly this shape:',
+    '{',
+    '  "type": "quotation",            // or "invoice"',
+    '  "date": "2026-10-22",           // YYYY-MM-DD, optional',
+    '  "currency": "RM",               // RM, $ or S$ — optional',
+    '  "client": { "name": "Client name", "address": "Site / billing address", "phone": "012-3456789" },',
+    '  "intro": "Optional line shown above the items",',
+    '  "items": [',
+    '    { "description": "Roof waterproofing\\nTorch-on membrane 4.5kg/m2\\nIncl. labour", "qty": 1, "price": 3500 }',
+    '  ],',
+    '  "payment_terms": "optional", "lead_time": "optional", "notes": "optional"',
+    '}',
+    'Rules: use \\n for line breaks inside a description; **text** makes bold; qty and price are plain numbers; do not include totals (they are calculated) unless a fixed lump sum is needed, then add "total".'
+  ].join('\n');
+
+  function aiExtractJson(text){
+    text = String(text||'').trim();
+    if(!text) return null;
+    const tries = [text];
+    const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if(fence) tries.unshift(fence[1]);
+    const a = text.indexOf('{'), b = text.lastIndexOf('}');
+    if(a > -1 && b > a) tries.push(text.slice(a, b+1));
+    const c = text.indexOf('['), d = text.lastIndexOf(']');
+    if(c > -1 && d > c) tries.push(text.slice(c, d+1));
+    for(const t of tries){
+      try{
+        let v = JSON.parse(t.replace(/[“”]/g,'"'));
+        if(Array.isArray(v)) v = { items: v };
+        if(v && typeof v === 'object') return v;
+      }catch(e){ /* try next */ }
+    }
+    return null;
+  }
+  function aiNum(n){ return (isNaN(n)?0:n).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+  function aiMoney(n, sym){ return (sym ? sym + ' ' : '') + aiNum(n); }
+  function aiStr(v){ return (v === undefined || v === null) ? '' : String(v); }
+  function aiHtml(t){
+    return aiStr(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\r?\n/g,'<br>');
+  }
+  // Pure: JSON object -> {error} or {state-without-docNo, summary}
+  function aiBuildState(src){
+    const rawItems = Array.isArray(src.items) ? src.items : (Array.isArray(src.line_items) ? src.line_items : null);
+    if(!rawItems || !rawItems.length) return { error: 'No "items" found — the AI needs to include at least one item.' };
+    const client = (src.client && typeof src.client === 'object') ? src.client : {};
+    const cur = aiStr(src.currency).trim();
+    const currency = (cur === 'RM' || cur === '$' || cur === 'S$') ? cur : (/^usd$/i.test(cur) ? '$' : (/^sgd$/i.test(cur) ? 'S$' : 'RM'));
+    const sym = currency;
+    const fields = Object.assign({}, ORIGINAL_FIELDS);
+    const setIf = (id, v) => { v = aiStr(v).trim(); if(v) fields[id] = v; };
+    setIf('billName', client.name || src.client_name || (typeof src.client === 'string' ? src.client : ''));
+    setIf('billAddr', client.address || src.client_address || src.address);
+    setIf('billPhone', client.phone || src.client_phone || src.phone);
+    setIf('introLine', src.intro);
+    setIf('termsPayment', src.payment_terms);
+    setIf('termsLead', src.lead_time);
+    setIf('termsNotes', src.notes);
+    const items = rawItems.map(r => {
+      r = (r && typeof r === 'object') ? r : { description: aiStr(r) };
+      const qty = aiStr(r.qty !== undefined ? r.qty : (r.quantity !== undefined ? r.quantity : '1')).trim() || '1';
+      const priceRaw = (r.price !== undefined ? r.price : (r.unit_price !== undefined ? r.unit_price : ''));
+      const price = aiStr(priceRaw).trim();
+      const hasPrice = price !== '' && /\d/.test(price);
+      const calc = hasPrice ? parseNum(qty) * parseNum(price) : 0;
+      let total = hasPrice ? aiMoney(calc, sym) : '';
+      let manual = false;
+      if(r.total !== undefined && aiStr(r.total).trim() !== ''){
+        const t = parseNum(aiStr(r.total));
+        if(!hasPrice || Math.abs(t - calc) > 0.005){ total = aiMoney(t, sym); manual = true; }
+      }
+      const it = newItem();
+      it.descriptions = [ newDescBlock(aiHtml(r.description || r.desc || r.name || '')) ];
+      it.qty = qty; it.qtyCalc = ''; it.price = hasPrice ? aiNum(parseNum(price)) : '';
+      it.total = total; it.totalManual = manual;
+      return it;
+    });
+    let d = aiStr(src.date).trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) d = new Date().toISOString().slice(0,10);
+    const state = {
+      docDate: d,
+      docType: /invoice/i.test(aiStr(src.type)) ? 'invoice' : 'quotation',
+      tracking: {}, originalQuoteNo: '', currency: currency,
+      logo: ORIGINAL_LOGO,
+      layout: { photoFr:60, descFr:40, qtyPx:120, pricePx:80, totalPx:130 },
+      fields: fields,
+      items: items.map(it => ({ id: it.id, descriptions: it.descriptions, qty: it.qty, qtyCalc: '', price: it.price, total: it.total, totalManual: it.totalManual, photos: [] }))
+    };
+    return { state: state, count: items.length };
+  }
+  function aiPayloadKey(text){
+    let h = 5381; const t = String(text).replace(/\s+/g,'');
+    for(let i=0;i<t.length;i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return 'h' + (h >>> 0).toString(36) + '_' + t.length;
+  }
+  async function aiImportCreate(text){
+    const src = aiExtractJson(text);
+    if(!src) return { error: "Couldn't find any quotation data in that text." };
+    const built = aiBuildState(src);
+    if(built.error) return built;
+    // Duplicate guard: same pasted payload twice usually means a double paste.
+    const key = aiPayloadKey(JSON.stringify(src));
+    let seen = {};
+    try{ const r = await storageAdapter.get('qb_imports', false); if(r && r.value) seen = JSON.parse(r.value) || {}; }catch(e){ /* ignore */ }
+    if(seen[key] && !confirm('This exact quotation was already imported ' + new Date(seen[key]).toLocaleString() + '. Import it again as a new copy?')){
+      return { cancelled: true };
+    }
+    const state = built.state;
+    state.docNo = await nextNumberedDoc(state.docType);
+    const id = uid('doc');
+    const lightState = stripPhotoOriginals(state);
+    await storageAdapter.set(docKey(id), JSON.stringify(lightState), false);
+    const idx = await loadIndex();
+    idx.unshift(Object.assign({ id: id, createdBy: currentUserEmail() }, summarizeStateOnly(id, state)));
+    await saveIndex(idx);
+    seen[key] = Date.now();
+    try{ await storageAdapter.set('qb_imports', JSON.stringify(seen), false); }catch(e){ /* ignore */ }
+    return { id: id, docNo: state.docNo, count: built.count };
+  }
+
+  const aiEls = {
+    overlay: document.getElementById('aiImportOverlay'), text: document.getElementById('aiImportText'),
+    status: document.getElementById('aiImportStatus'), go: document.getElementById('aiImportGo')
+  };
+  function aiRefreshStatus(){
+    const raw = aiEls.text.value;
+    aiEls.go.disabled = true; aiEls.status.className = 'ai-status';
+    if(!raw.trim()){ aiEls.status.textContent = ''; return; }
+    const src = aiExtractJson(raw);
+    if(!src){ aiEls.status.textContent = "Can't find quotation data yet…"; aiEls.status.classList.add('bad'); return; }
+    const b = aiBuildState(src);
+    if(b.error){ aiEls.status.textContent = b.error; aiEls.status.classList.add('bad'); return; }
+    let grand = 0; b.state.items.forEach(it => { grand += parseNum(it.total); });
+    const nm = (b.state.fields.billName || '').split('\n')[0];
+    aiEls.status.textContent = '✓ ' + (b.state.docType === 'invoice' ? 'Invoice' : 'Quotation') + ' for "' + nm + '" — ' + b.count + ' item(s), total ' + ('') + aiMoney(grand, b.state.currency);
+    aiEls.status.classList.add('ok'); aiEls.go.disabled = false;
+  }
+  function openAIImport(prefill){
+    aiEls.text.value = prefill || '';
+    document.getElementById('aiImportPrompt').textContent = AI_PROMPT;
+    aiEls.overlay.classList.add('open');
+    aiRefreshStatus();
+    if(!prefill) setTimeout(() => { try{ aiEls.text.focus(); }catch(e){} }, 50);
+  }
+  function closeAIImport(){ aiEls.overlay.classList.remove('open'); }
+  document.getElementById('importAIBtn').addEventListener('click', () => openAIImport(''));
+  document.getElementById('aiImportCancel').addEventListener('click', closeAIImport);
+  aiEls.text.addEventListener('input', aiRefreshStatus);
+  document.getElementById('aiCopyPromptBtn').addEventListener('click', async () => {
+    try{ await navigator.clipboard.writeText(AI_PROMPT); document.getElementById('aiCopyPromptBtn').textContent = 'Copied ✓'; }
+    catch(e){ const pre = document.getElementById('aiImportPrompt'); const r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+  });
+  aiEls.go.addEventListener('click', async () => {
+    aiEls.go.disabled = true;
+    try{
+      const res = await aiImportCreate(aiEls.text.value);
+      if(res.cancelled){ aiEls.go.disabled = false; return; }
+      if(res.error){ aiEls.status.textContent = res.error; aiEls.status.className = 'ai-status bad'; return; }
+      closeAIImport();
+      await openDoc(res.id);
+    }catch(err){
+      console.error('AI import failed', err);
+      aiEls.status.textContent = 'Something went wrong creating the quotation.'; aiEls.status.className = 'ai-status bad';
+      aiEls.go.disabled = false;
+    }
+  });
+  // Link form: https://…/index.html#import=<percent-encoded JSON>  (or #import=b64:<base64url JSON>)
+  function aiPayloadFromHash(){
+    const m = (location.hash || '').match(/^#import=(.+)$/);
+    if(!m) return '';
+    try{
+      let v = m[1];
+      if(v.indexOf('b64:') === 0){
+        v = v.slice(4).replace(/-/g,'+').replace(/_/g,'/');
+        return decodeURIComponent(escape(atob(v)));
+      }
+      return decodeURIComponent(v);
+    }catch(e){ return ''; }
+  }
+
   // ---------------- Boot ----------------
   async function boot(){
     await loadViewPrefs();
@@ -3686,6 +3988,11 @@
     updateUndoRedoButtons();
     updateConvertButtonUI();
     showListView();
+    const hashPayload = aiPayloadFromHash();
+    if((location.hash || '').indexOf('#import=') === 0){
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){ /* ignore */ }
+      openAIImport(hashPayload);
+    }
   }
   boot();
 
