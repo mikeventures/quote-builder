@@ -599,8 +599,90 @@
     .add-photo-btn{ display:none; }
     .col-resize-handle, .desc-resize-handle{ display:none !important; }
     .calc-note-input{ display:none !important; }
+    /* Native date inputs print in the device locale and keep the calendar icon.
+       Show the preformatted span instead. The input's stored YYYY-MM-DD value is unchanged. */
+    #docDate{ display:none !important; }
+    .doc-date-print{ display:inline !important; }
+    input[type=date]::-webkit-calendar-picker-indicator{ display:none !important; -webkit-appearance:none; }
     @page{ size:A4 portrait; margin:6mm; }
   }
+
+  /* Screen keeps the native date control. Print and Download PDF show doc-date-print. */
+  .doc-date-print{ display:none; font-size:13px; padding:2px 3px; white-space:nowrap; }
+
+  /* Download PDF lays the quote out like desktop print, even on a phone-width viewport,
+     then paints it into an A4 page. These rules only apply to that offscreen copy. */
+  .pdf-render{
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+    background:#fff;
+  }
+  .pdf-render .no-print{ display:none !important; }
+  .pdf-render .paper{
+    box-shadow:none !important; max-width:none !important; width:198mm !important;
+    padding:5mm 6mm !important; background:#fff !important;
+  }
+  .pdf-render .doc-header{ flex-direction:row !important; align-items:flex-start !important; gap:20px !important; }
+  .pdf-render .meta-grid{ grid-template-columns:1fr 1fr !important; gap:18px !important; }
+  .pdf-render .sheet-scroll{ overflow:visible !important; }
+  .pdf-render .sheet-wrap{
+    min-width:186mm !important;
+    width:100%;
+    max-width:100%;
+    --qty-px:55px !important;
+    --price-px:72px !important;
+    --total-px:92px !important;
+  }
+  /* minmax(0) lets the photo and description columns shrink into the A4 width
+     instead of forcing the sheet wider than the page (which is what Safari then clips). */
+  .pdf-render .items-grid-header,
+  .pdf-render .items-grid{
+    grid-template-columns:
+      minmax(0, var(--photo-fr))
+      minmax(0, var(--desc-fr))
+      var(--qty-px)
+      var(--price-px)
+      var(--total-px);
+  }
+  body.proposal-mode .pdf-render .items-grid-header,
+  body.proposal-mode .pdf-render .items-grid{
+    grid-template-columns: minmax(0, var(--photo-fr)) minmax(0, var(--desc-fr));
+  }
+  .pdf-render .cell{ min-width:0; }
+  .pdf-render .photo-thumb{ max-width:100%; }
+  .pdf-render .terms-section{ font-size:12.5px !important; }
+  .pdf-render .terms-section h4{ font-size:10.5px !important; }
+  .pdf-render .totals-table td{ font-size:13.5px !important; }
+  .pdf-render .totals-table tr.grand td{ font-size:14.5px !important; }
+  .pdf-render .doc-date-print, .pdf-render .doc-no-print{ font-size:13px !important; }
+  /* A narrow viewport forces fields to 16px. Inherit first, then restore the desktop sizes
+     so the later rules win over both that and the inherit. */
+  .pdf-render [contenteditable],
+  .pdf-render input,
+  .pdf-render textarea,
+  .pdf-render select{ font-size:inherit !important; }
+  .pdf-render [contenteditable]:hover, .pdf-render [contenteditable]:focus,
+  .pdf-render .cell-input:hover, .pdf-render .cell-input:focus{
+    background:transparent !important; box-shadow:none !important;
+  }
+  .pdf-render .qty-cell .cell-input, .pdf-render .price-cell .cell-input{
+    border:none !important; background:transparent !important; padding:3px 2px !important;
+  }
+  .pdf-render .col-resize-handle, .pdf-render .desc-resize-handle, .pdf-render .resize-handle{ display:none !important; }
+  .pdf-render input[type=date]{ display:none !important; }
+  .pdf-render .doc-date-print{ display:inline !important; }
+  .pdf-render input[type=date]::-webkit-calendar-picker-indicator{ display:none !important; -webkit-appearance:none; }
+  /* Specific sizes must follow the inherit rule: both use !important, and on a phone the
+     viewport stylesheet otherwise forces every field to 16px. */
+  .pdf-render .company-name{ font-size:18px !important; }
+  .pdf-render .company-line{ font-size:12.5px !important; }
+  .pdf-render .doc-title-bar{ font-size:15px !important; }
+  .pdf-render .meta-block .row{ font-size:13px !important; }
+  .pdf-render .intro-line{ font-size:13px !important; }
+  .pdf-render .cell-input{ font-size:13px !important; }
+  .pdf-render .desc-box{ font-size:13.5px !important; }
+  .pdf-render .terms-section{ font-size:12.5px !important; }
+  .pdf-render .head-cell{ font-size:10.5px !important; }
 
 </style>
 </head>
@@ -620,6 +702,7 @@
     <button class="btn-manual editor-only" id="makeProposalBtn" title="Make a copy of this document as a proposal / report with no pricing">📄 Create proposal</button>
     <button class="btn-manual editor-only" id="convertInvoiceBtn" title="Turn this quotation into an invoice">🧾 Convert to Invoice</button>
     <button class="btn-ghost editor-only" id="exportExcelBtn" title="Downloads an .xlsx with the quotation details (needs internet the first time, to load the export library)">Export Excel</button>
+    <button class="btn-primary editor-only" id="downloadPdfBtn" title="Builds an A4 PDF in the page — no browser header or footer, and the edges are not cut off. Needs internet the first time, to load the PDF library. On iPhone, the share sheet opens so you can save the file.">Download PDF</button>
     <button class="btn-primary editor-only" id="printBtn" title="Opens your browser's print dialog — choose Save as PDF as the destination">Save as PDF</button>
     <button class="btn-primary list-only" id="newQuotationBtn">+ New Quotation</button>
   </div>
@@ -695,7 +778,7 @@
         <div class="meta-block">
           <h4>Document Details</h4>
           <div class="row"><span class="fieldlabel">Doc No:</span><input type="text" id="docNo" value=""><button class="refresh-docno no-print" id="refreshDocNo" title="Get next running number">↻</button></div>
-          <div class="row"><span class="fieldlabel">Date:</span><input type="date" id="docDate"></div>
+          <div class="row"><span class="fieldlabel">Date:</span><input type="date" id="docDate"><span class="doc-date-print" id="docDatePrint"></span></div>
         </div>
       </div>
 
@@ -2514,11 +2597,627 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     if(titleSwapped){ document.title = ORIGINAL_TITLE; titleSwapped = false; }
   }
   document.getElementById('printBtn').addEventListener('click', () => {
+    syncDocDatePrint();
     useDocNoAsFilename();
     window.print();
   });
+  window.addEventListener('beforeprint', syncDocDatePrint);
   window.addEventListener('afterprint', restoreTitle);
   window.addEventListener('focus', () => { if(titleSwapped) setTimeout(restoreTitle, 400); });
+
+  // ---------------- Download PDF (in-page, no browser print chrome) ----------------
+  // iPhone Safari always stamps a header/footer on print-to-PDF and clips whatever doesn't
+  // fit the phone-width layout. This builds the PDF itself: the quote is laid out at the
+  // same width as desktop print, scaled into an A4 page with 10mm margins.
+  const PDF_MARGIN_MM = 10;
+  const PDF_CONTENT_W_MM = 210 - PDF_MARGIN_MM * 2;
+  const PDF_CONTENT_H_MM = 297 - PDF_MARGIN_MM * 2;
+  const PDF_LIB_HTML2CANVAS = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+  const PDF_LIB_JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+
+  const DOC_DATE_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function formatDocDate(iso){
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    if(!m) return '';
+    const month = DOC_DATE_MONTHS[parseInt(m[2], 10) - 1];
+    if(!month) return '';
+    return m[3] + ' ' + month + ' ' + m[1];
+  }
+  function syncDocDatePrint(){
+    const input = document.getElementById('docDate');
+    const out = document.getElementById('docDatePrint');
+    if(!input || !out) return;
+    out.textContent = formatDocDate(input.value);
+  }
+
+  function loadScriptOnce(src){
+    return new Promise((resolve, reject) => {
+      const found = document.querySelector('script[data-pdf-src="' + src + '"]');
+      if(found && found.dataset.loaded === '1'){ resolve(); return; }
+      if(found){
+        found.addEventListener('load', () => resolve(), { once:true });
+        found.addEventListener('error', () => reject(new Error('load failed')), { once:true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.dataset.pdfSrc = src;
+      s.onload = () => { s.dataset.loaded = '1'; resolve(); };
+      s.onerror = () => { s.remove(); reject(new Error('load failed')); };
+      document.head.appendChild(s);
+    });
+  }
+  let pdfLibsPromise = null;
+  function ensurePdfLibs(){
+    const JsPDF = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+    if(window.html2canvas && JsPDF) return Promise.resolve();
+    if(!pdfLibsPromise){
+      pdfLibsPromise = Promise.all([
+        loadScriptOnce(PDF_LIB_HTML2CANVAS),
+        loadScriptOnce(PDF_LIB_JSPDF)
+      ]).then(() => {
+        const Ctor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        if(!window.html2canvas || !Ctor) throw new Error('PDF library missing');
+      }).catch(err => { pdfLibsPromise = null; throw err; });
+    }
+    return pdfLibsPromise;
+  }
+  function pdfJsPDF(){
+    return (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+  }
+
+  function isIosDevice(){
+    const ua = navigator.userAgent || '';
+    if(/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
+  // Chrome paints the quote through SVG foreignObject (fast, sharp). Safari does not
+  // draw <img> inside that SVG, so the logo and photos would come out blank.
+  function pdfUsesForeignObject(){
+    if(isIosDevice()) return false;
+    const ua = navigator.userAgent || '';
+    return !(/Safari/.test(ua) && !/Chrome|Chromium|Edg|Android/.test(ua));
+  }
+  function triggerAnchorDownload(url, filename){
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  // A programmatic click after the (slow) render often isn't enough for iPhone Safari to
+  // offer the file. A real tap on this link is, and the share sheet uses the filename.
+  function showPdfSaveBar(url, filename){
+    const old = document.getElementById('pdfSaveBar');
+    if(old){
+      if(old._revoke) old._revoke();
+      old.remove();
+    }
+    const bar = document.createElement('div');
+    bar.id = 'pdfSaveBar';
+    bar.className = 'no-print';
+    bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:80;background:#171a1f;color:#f4f1ea;border:1px solid #33393f;border-radius:6px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 12px 40px rgba(0,0,0,.45);font-size:13px;';
+    const msg = document.createElement('div');
+    msg.textContent = 'PDF ready. Tap Save to download or share it.';
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:8px;flex:0 0 auto;';
+    const a = document.createElement('a');
+    a.id = 'pdfSaveLink';
+    a.href = url;
+    a.download = filename;
+    a.textContent = 'Save PDF';
+    a.style.cssText = 'background:#e08a2c;color:#1a1a1a;font-weight:700;text-decoration:none;padding:9px 14px;border-radius:3px;';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn-ghost';
+    close.textContent = 'Close';
+    let revoked = false;
+    function revoke(){ if(!revoked){ URL.revokeObjectURL(url); revoked = true; } }
+    bar._revoke = revoke;
+    close.addEventListener('click', () => { revoke(); bar.remove(); });
+    a.addEventListener('click', () => {
+      setTimeout(() => { if(bar.parentNode) bar.remove(); }, 800);
+      setTimeout(revoke, 60000);
+    });
+    actions.appendChild(a);
+    actions.appendChild(close);
+    bar.appendChild(msg);
+    bar.appendChild(actions);
+    document.body.appendChild(bar);
+  }
+  async function deliverPdf(blob, filename){
+    const file = new File([blob], filename, { type:'application/pdf' });
+    if(isIosDevice() && navigator.canShare && navigator.canShare({ files:[file] })){
+      try{
+        await navigator.share({ files:[file], title: filename.replace(/\.pdf$/i, '') });
+        return;
+      }catch(err){
+        if(err && err.name === 'AbortError') return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    if(isIosDevice()){
+      showPdfSaveBar(url, filename);
+      return;
+    }
+    triggerAnchorDownload(url, filename);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function clonePaperForPdf(){
+    syncDocDatePrint();
+    const docNoValue = (document.getElementById('docNo').value || '').trim();
+    const clone = document.getElementById('paper').cloneNode(true);
+    // Editor chrome (drag handles, toolbars, the tracking strip) is screen-only. Removing it
+    // matches print, where those controls are hidden and don't take up space.
+    clone.querySelectorAll('.no-print, .col-resize-handle, input[type="file"]').forEach(el => el.remove());
+    clone.querySelectorAll('input[type="date"]').forEach(el => el.remove());
+    const docNo = clone.querySelector('#docNo');
+    if(docNo){
+      const span = document.createElement('span');
+      span.className = 'doc-no-print';
+      span.textContent = docNoValue;
+      docNo.replaceWith(span);
+    }
+    clone.querySelectorAll('input, textarea, select').forEach(el => {
+      const span = document.createElement('span');
+      span.textContent = el.value || el.getAttribute('value') || '';
+      el.replaceWith(span);
+    });
+    clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+    clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    // Inline, so the layout stays the desktop-print one even if the offscreen copy is
+    // measured inside a phone-width page (Safari otherwise keeps the narrow screen rules).
+    clone.style.boxShadow = 'none';
+    clone.style.maxWidth = 'none';
+    clone.style.width = '198mm';
+    clone.style.padding = '5mm 6mm';
+    clone.style.background = '#fff';
+    const header = clone.querySelector('.doc-header');
+    if(header){
+      header.style.flexDirection = 'row';
+      header.style.alignItems = 'flex-start';
+      header.style.gap = '20px';
+    }
+    const meta = clone.querySelector('.meta-grid');
+    if(meta){
+      meta.style.gridTemplateColumns = '1fr 1fr';
+      meta.style.gap = '18px';
+    }
+    const scroll = clone.querySelector('.sheet-scroll');
+    if(scroll) scroll.style.overflow = 'visible';
+    const wrap = clone.querySelector('.sheet-wrap');
+    if(wrap){
+      wrap.style.minWidth = '186mm';
+      wrap.style.setProperty('--qty-px', '55px', 'important');
+      wrap.style.setProperty('--price-px', '72px', 'important');
+      wrap.style.setProperty('--total-px', '92px', 'important');
+    }
+    return clone;
+  }
+
+  // html2canvas draws object-fit and the pan/zoom transform unreliably. Flatten each photo to
+  // the pixels actually on screen (including annotations, which are already in the image).
+  function readPhotoTransform(img){
+    const t = img.style.transform || '';
+    let panX = 0, panY = 0, zoom = 1;
+    const pans = t.match(/translate\(\s*([-0-9.]+)px\s*,\s*([-0-9.]+)px\s*\)/);
+    if(pans){ panX = parseFloat(pans[1]) || 0; panY = parseFloat(pans[2]) || 0; }
+    const sc = t.match(/scale\(\s*([-0-9.]+)\s*\)/);
+    if(sc) zoom = parseFloat(sc[1]) || 1;
+    return { panX:panX, panY:panY, zoom:zoom };
+  }
+  function bakePhotoThumb(img){
+    const inner = img.closest ? img.closest('.photo-inner') : null;
+    if(!inner) return;
+    const w = inner.clientWidth, h = inner.clientHeight;
+    if(w < 2 || h < 2) return;
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if(!nw || !nh) return;
+    const tr = readPhotoTransform(img);
+    const S = 2;
+    const cnv = document.createElement('canvas');
+    cnv.width = Math.max(1, Math.round(w * S));
+    cnv.height = Math.max(1, Math.round(h * S));
+    const ctx = cnv.getContext('2d');
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+    ctx.fillStyle = '#fbfbfb';
+    ctx.fillRect(0, 0, w, h);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+    const fit = Math.min(w / nw, h / nh);
+    const dw = nw * fit, dh = nh * fit;
+    ctx.translate(w / 2 + tr.panX, h / 2 + tr.panY);
+    ctx.scale(tr.zoom, tr.zoom);
+    ctx.translate(-w / 2, -h / 2);
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    ctx.restore();
+    try{
+      img.src = cnv.toDataURL('image/jpeg', 0.92);
+    }catch(err){
+      cnv.width = 0; cnv.height = 0;
+      return;
+    }
+    img.style.transform = 'none';
+    img.style.top = '0';
+    img.style.left = '0';
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.objectFit = 'fill';
+    cnv.width = 0;
+    cnv.height = 0;
+  }
+  function whenImageReady(img){
+    if(!img || !img.decode) return Promise.resolve();
+    return Promise.race([
+      img.decode().catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, 2500))
+    ]);
+  }
+  async function bakePhotoThumbs(root){
+    const imgs = Array.from(root.querySelectorAll('.photo-thumb img'));
+    await Promise.all(imgs.map(whenImageReady));
+    imgs.forEach(bakePhotoThumb);
+    await Promise.all(imgs.map(whenImageReady));
+  }
+
+  function rectRel(el, originTop){
+    const r = el.getBoundingClientRect();
+    return { top:r.top - originTop, bottom:r.bottom - originTop, height:r.height, width:r.width };
+  }
+  function collectPdfBlocks(paper){
+    const origin = paper.getBoundingClientRect().top;
+    const blocks = [];
+    function add(el, kind){
+      if(!el) return;
+      const b = rectRel(el, origin);
+      if(b.height < 1 || b.width < 1) return;
+      blocks.push({ top:b.top, bottom:b.bottom, height:b.height, kind:kind });
+    }
+    ['.doc-header', '.doc-title-bar', '.meta-grid', '.intro-line', '.totals-wrap'].forEach(sel => {
+      add(paper.querySelector(sel), 'keep');
+    });
+    add(paper.querySelector('.items-grid-header'), 'header');
+    paper.querySelectorAll('.photo-thumb').forEach(el => add(el, 'photo'));
+    const grid = paper.querySelector('.items-grid');
+    if(grid){
+      const cells = Array.from(grid.children);
+      for(let i = 0; i < cells.length; i += 5){
+        let top = Infinity, bottom = -Infinity, any = false;
+        for(let c = 0; c < 5; c++){
+          const el = cells[i + c];
+          if(!el) continue;
+          const b = rectRel(el, origin);
+          if(b.height < 1 || b.width < 1) continue;
+          any = true;
+          if(b.top < top) top = b.top;
+          if(b.bottom > bottom) bottom = b.bottom;
+        }
+        if(any) blocks.push({ top:top, bottom:bottom, height:bottom - top, kind:'row' });
+      }
+    }
+    return blocks;
+  }
+  // Break before a photo, a line, or a short block that would otherwise be sliced, when that
+  // block still fits on a page of its own. A line taller than one page is allowed to split,
+  // but a photo inside it is still kept whole when the photo itself fits.
+  function planPdfPages(blocks, totalHeight, pageHeight){
+    const total = Math.max(1, Math.ceil(totalHeight));
+    const pageH = Math.max(40, Math.floor(pageHeight));
+    const pages = [];
+    let start = 0;
+    let guard = 0;
+    while(start < total - 1 && guard++ < 200){
+      let end = Math.min(start + pageH, total);
+      if(end >= total - 1){
+        pages.push([start, total]);
+        break;
+      }
+      let spins = 0;
+      while(spins++ < 40){
+        const crossing = blocks.filter(b => b.bottom > end + 0.5 && b.top < end - 0.5 && b.top >= start + 2);
+        crossing.sort((a, b) => a.top - b.top || (a.kind === 'photo' ? -1 : 1));
+        let movable = null;
+        for(let i = 0; i < crossing.length; i++){
+          const b = crossing[i];
+          if(b.height <= pageH + 0.5 && b.top > start + 2){ movable = b; break; }
+        }
+        if(!movable) break;
+        end = Math.floor(movable.top);
+        if(end <= start + 2) break;
+      }
+      const header = blocks.filter(b => b.kind === 'header')[0];
+      if(header && header.top > start + 8 && header.bottom <= end + 0.5 && (end - header.bottom) < 40){
+        const candidate = Math.floor(header.top);
+        if(candidate > start + 8) end = candidate;
+      }
+      if(end <= start + 2) end = Math.min(start + pageH, total);
+      end = Math.min(total, Math.max(start + 1, Math.round(end)));
+      pages.push([start, end]);
+      start = end;
+    }
+    if(!pages.length || pages[pages.length - 1][1] < total) pages.push([start, total]);
+    return pages;
+  }
+
+  function measurePdfBounds(paper){
+    const base = paper.getBoundingClientRect();
+    let minL = base.left, maxR = base.right, minT = base.top, maxB = base.bottom;
+    const nodes = paper.querySelectorAll('*');
+    for(let i = 0; i < nodes.length; i++){
+      const r = nodes[i].getBoundingClientRect();
+      if(r.width < 0.5 && r.height < 0.5) continue;
+      if(r.left < minL) minL = r.left;
+      if(r.right > maxR) maxR = r.right;
+      if(r.top < minT) minT = r.top;
+      if(r.bottom > maxB) maxB = r.bottom;
+    }
+    return {
+      padLeft: Math.max(0, Math.ceil(base.left - minL)),
+      padTop: Math.max(0, Math.ceil(base.top - minT)),
+      width: Math.max(Math.ceil(paper.offsetWidth), Math.ceil(maxR - minL)),
+      height: Math.max(Math.ceil(paper.offsetHeight), Math.ceil(maxB - minT))
+    };
+  }
+  function choosePdfScale(w, h){
+    // Stay under the canvas-size limits phones actually enforce, while keeping
+    // about 192dpi (scale 2) whenever the quote fits.
+    let scale = 2;
+    const maxDim = 8192;
+    const maxArea = 16000000;
+    if(w * scale > maxDim) scale = maxDim / w;
+    if(h * scale > maxDim) scale = Math.min(scale, maxDim / h);
+    if(w * h * scale * scale > maxArea) scale = Math.sqrt(maxArea / (w * h));
+    if(!(scale > 0) || scale < 1) scale = 1;
+    return Math.round(scale * 100) / 100;
+  }
+  function canvasHasInk(canvas){
+    const ctx = canvas.getContext('2d');
+    if(!ctx) return false;
+    const w = canvas.width, h = canvas.height;
+    const stepX = Math.max(1, Math.floor(w / 24));
+    const stepY = Math.max(1, Math.floor(h / 32));
+    for(let y = 0; y < h; y += stepY){
+      const row = ctx.getImageData(0, Math.min(y, h - 1), w, 1).data;
+      for(let x = 0; x < w; x += stepX){
+        const i = x * 4;
+        if(row[i] < 248 || row[i + 1] < 248 || row[i + 2] < 248) return true;
+      }
+    }
+    return false;
+  }
+  async function html2canvasQuote(node, width, height){
+    const foreign = pdfUsesForeignObject();
+    return await window.html2canvas(node, {
+      scale: choosePdfScale(width, height),
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      allowTaint: true,
+      logging: false,
+      imageTimeout: 8000,
+      foreignObjectRendering: foreign,
+      windowWidth: Math.max(document.documentElement.clientWidth || 0, width),
+      windowHeight: Math.max(document.documentElement.clientHeight || 0, height),
+      scrollX: 0,
+      scrollY: 0
+    });
+  }
+  // WebKit's copy of html2canvas does not paint <img> data. The elements are already
+  // decoded in the page, so draw them onto the bitmap at the boxes they occupy.
+  function snapshotPdfImages(stage){
+    const origin = stage.getBoundingClientRect();
+    const shots = [];
+    const imgs = stage.querySelectorAll('img');
+    for(let i = 0; i < imgs.length; i++){
+      const r = imgs[i].getBoundingClientRect();
+      if(r.width < 2 || r.height < 2) continue;
+      shots.push({ img: imgs[i], x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height });
+    }
+    return shots;
+  }
+  function paintPdfImages(canvas, shots, cssWidth, cssHeight){
+    if(!canvas || !shots.length) return;
+    const ctx = canvas.getContext('2d');
+    if(!ctx) return;
+    // html2canvas leaves the context scaled for its own drawing. Reset so the
+    // destination rectangle is in bitmap pixels, not that scale again.
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const kx = canvas.width / cssWidth;
+    const ky = canvas.height / cssHeight;
+    for(let i = 0; i < shots.length; i++){
+      const s = shots[i];
+      if(!s.img || !s.img.naturalWidth) continue;
+      try{
+        ctx.drawImage(s.img, s.x * kx, s.y * ky, s.w * kx, s.h * ky);
+      }catch(err){ /* a broken image should not fail the whole PDF */ }
+    }
+    ctx.restore();
+  }
+  function releaseCanvas(canvas){
+    if(!canvas) return;
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+
+  async function paintPdfSlice(host, paper, y, sliceH, captureW){
+    const clip = document.createElement('div');
+    // Class stays on the node html2canvas clones, so .pdf-render rules still match.
+    clip.className = 'pdf-render';
+    clip.style.position = 'relative';
+    clip.style.overflow = 'hidden';
+    clip.style.background = '#ffffff';
+    clip.style.width = captureW + 'px';
+    clip.style.height = sliceH + 'px';
+    paper.style.marginTop = (-y) + 'px';
+    clip.appendChild(paper);
+    host.appendChild(clip);
+    const scale = choosePdfScale(captureW, sliceH);
+    let canvas;
+    try{
+      canvas = await html2canvasQuote(clip, captureW, sliceH);
+    }finally{
+      host.appendChild(paper);
+      clip.remove();
+    }
+    const wantH = Math.max(1, Math.round(sliceH * scale));
+    if(canvas.height > wantH + 4){
+      // The clip didn't limit the bitmap. Keep only the visible slice at its top —
+      // marginTop has already shifted this page's content up to y=0.
+      console.warn('PDF slice was taller than one page; cropping', canvas.height, wantH);
+      const out = document.createElement('canvas');
+      out.width = Math.max(1, Math.round(captureW * scale));
+      out.height = wantH;
+      const ctx = out.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(canvas, 0, 0, out.width, wantH, 0, 0, out.width, wantH);
+      releaseCanvas(canvas);
+      canvas = out;
+    }
+    return canvas;
+  }
+
+  async function downloadQuotationPdf(){
+    const btn = document.getElementById('downloadPdfBtn');
+    if(!btn || btn.disabled) return;
+    const originalLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Preparing…';
+    const prevOverflow = document.documentElement.style.overflow;
+    const prevScrollX = window.scrollX;
+    const prevScrollY = window.scrollY;
+    let host = null;
+    let overlay = null;
+    function cleanup(){
+      if(host && host.parentNode) host.remove();
+      if(overlay && overlay.parentNode) overlay.remove();
+      host = null;
+      overlay = null;
+      document.documentElement.style.overflow = prevOverflow;
+      window.scrollTo(prevScrollX, prevScrollY);
+    }
+    try{
+      try{
+        await ensurePdfLibs();
+      }catch(err){
+        alert("Couldn't load the PDF library — this needs an internet connection the first time you use it. Save as PDF (the print dialog) still works offline.");
+        return;
+      }
+      const JsPDF = pdfJsPDF();
+      document.documentElement.style.overflow = 'hidden';
+      window.scrollTo(0, 0);
+      overlay = document.createElement('div');
+      overlay.className = 'no-print';
+      overlay.setAttribute('role', 'status');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#171a1f;color:#f4f1ea;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 15px/1.4 Inter,system-ui,sans-serif;';
+      overlay.textContent = 'Preparing PDF…';
+      document.body.appendChild(overlay);
+
+      const paper = clonePaperForPdf();
+      host = document.createElement('div');
+      host.className = 'pdf-render';
+      host.setAttribute('aria-hidden', 'true');
+      host.style.cssText = 'position:absolute;left:0;top:0;z-index:2147483000;background:#ffffff;width:max-content;-webkit-text-size-adjust:100%;text-size-adjust:100%;';
+      host.appendChild(paper);
+      document.body.appendChild(host);
+      if(document.fonts && document.fonts.ready){
+        await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1500))]);
+      }
+      void paper.offsetWidth;
+      await bakePhotoThumbs(paper);
+      void paper.offsetWidth;
+
+      const bounds = measurePdfBounds(paper);
+      const padLeft = bounds.padLeft > 1 ? bounds.padLeft : 0;
+      const padTop = bounds.padTop > 1 ? bounds.padTop : 0;
+      if(padLeft) paper.style.marginLeft = padLeft + 'px';
+      const captureW = Math.max(1, bounds.width + 2);
+      const totalH = Math.max(1, bounds.height + 2);
+      const blocks = collectPdfBlocks(paper);
+      if(padTop) blocks.forEach(b => { b.top += padTop; b.bottom += padTop; });
+      const pageH = captureW * (PDF_CONTENT_H_MM / PDF_CONTENT_W_MM);
+      const pages = planPdfPages(blocks, totalH, pageH);
+      if(!pages.length) throw new Error('empty PDF');
+
+      const pdf = new JsPDF({ unit:'mm', format:'a4', orientation:'portrait', compress:true });
+      const filename = buildFileBaseName() + '.pdf';
+      pdf.setProperties({ title: filename.replace(/\.pdf$/i, ''), creator:'Quote/Invoice Builder' });
+
+      // Paint the quote once, then cut pages out of that bitmap. Each html2canvas call
+      // walks the whole quote, so painting per page repeats that work on every page.
+      paper.style.marginLeft = padLeft + 'px';
+      paper.style.marginTop = padTop + 'px';
+      const stage = document.createElement('div');
+      stage.className = 'pdf-render';
+      stage.style.cssText = 'position:relative;overflow:hidden;background:#ffffff;width:' + captureW + 'px;height:' + totalH + 'px;';
+      stage.appendChild(paper);
+      host.appendChild(stage);
+      const scale = choosePdfScale(captureW, totalH);
+      const shots = snapshotPdfImages(stage);
+      let full = null;
+      if(scale >= 1.25){
+        try{
+          full = await html2canvasQuote(stage, captureW, totalH);
+          // Chrome's SVG renderer already includes the pictures. WebKit's does not.
+          if(full && !pdfUsesForeignObject()) paintPdfImages(full, shots, captureW, totalH);
+          if(!full || !canvasHasInk(full)){
+            releaseCanvas(full);
+            full = null;
+          }
+        }catch(err){
+          console.warn('PDF paint failed; falling back to one page at a time', err);
+          full = null;
+        }
+      }
+      const pxPerCss = full ? (full.height / totalH) : 0;
+
+      for(let i = 0; i < pages.length; i++){
+        overlay.textContent = 'Preparing PDF… page ' + (i + 1) + ' of ' + pages.length;
+        await new Promise(resolve => setTimeout(resolve, 0));
+        const y0 = pages[i][0];
+        const y1 = pages[i][1];
+        const sliceH = Math.max(1, y1 - y0);
+        let canvas;
+        if(full){
+          const sy = Math.min(full.height - 1, Math.max(0, Math.round(y0 * pxPerCss)));
+          const sh = Math.max(1, Math.min(full.height - sy, Math.round(sliceH * pxPerCss)));
+          canvas = document.createElement('canvas');
+          canvas.width = full.width;
+          canvas.height = sh;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(full, 0, sy, full.width, sh, 0, 0, full.width, sh);
+        }else{
+          host.appendChild(paper);
+          canvas = await paintPdfSlice(host, paper, y0 - padTop, sliceH, captureW);
+        }
+        const heightMm = Math.min(PDF_CONTENT_H_MM, (sliceH / captureW) * PDF_CONTENT_W_MM);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        releaseCanvas(canvas);
+        if(i > 0) pdf.addPage();
+        pdf.addImage(dataUrl, 'JPEG', PDF_MARGIN_MM, PDF_MARGIN_MM, PDF_CONTENT_W_MM, heightMm, undefined, 'MEDIUM');
+      }
+      releaseCanvas(full);
+      const blob = pdf.output('blob');
+      cleanup();
+      await deliverPdf(blob, filename);
+    }catch(err){
+      console.error('PDF export failed', err);
+      alert('Something went wrong creating the PDF. You can still use Save as PDF (the print dialog).');
+    }finally{
+      cleanup();
+      btn.textContent = originalLabel;
+      btn.disabled = false;
+    }
+  }
+  document.getElementById('downloadPdfBtn').addEventListener('click', downloadQuotationPdf);
 
   // ---------------- Export as Excel ----------------
   function htmlToPlainText(html){
@@ -3507,6 +4206,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     resetEditorToDefaults();
     document.getElementById('docNo').value = await nextDocNo();
     document.getElementById('docDate').valueAsDate = new Date();
+    syncDocDatePrint();
     addItemSilent();
     restoring = false;
     updateUndoRedoButtons();
@@ -3667,6 +4367,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   async function applyState(state){
     document.getElementById('docNo').value = state.docNo || '';
     if(state.docDate) document.getElementById('docDate').value = state.docDate;
+    syncDocDatePrint();
     docType = normDocType(state.docType);
     originalQuoteNo = state.originalQuoteNo || '';
     if(state.currency !== undefined) document.getElementById('currencySelect').value = state.currency;
@@ -3794,7 +4495,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   document.getElementById('docNo').addEventListener('blur', function(){ commitHistory(this._before); this._before=null; });
   document.getElementById('docNo').addEventListener('input', scheduleSave);
   document.getElementById('docDate').addEventListener('focus', function(){ this._before = snapshotNow(); });
-  document.getElementById('docDate').addEventListener('input', function(){ scheduleSave(); commitHistory(this._before); this._before = snapshotNow(); });
+  document.getElementById('docDate').addEventListener('input', function(){ syncDocDatePrint(); scheduleSave(); commitHistory(this._before); this._before = snapshotNow(); });
+  document.getElementById('docDate').addEventListener('change', syncDocDatePrint);
 
 
   // ---------------- Import from AI ----------------
@@ -3983,6 +4685,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
 
   // ---------------- Boot ----------------
   async function boot(){
+    syncDocDatePrint();
     await loadViewPrefs();
     await migrateLegacyDraftIfAny();
     updateUndoRedoButtons();
