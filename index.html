@@ -3,6 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<script>
+  /* Laptop view must be in place BEFORE the page first renders: iPhone Safari ignores later changes to this tag. */
+  try{ if(localStorage.getItem('qb_deviceMode') === 'laptop'){
+    document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=1100, initial-scale=0.35, minimum-scale=0.2, maximum-scale=5, user-scalable=yes');
+  } }catch(e){}
+</script>
 <title>Quote/Invoice Builder</title>
 <style>
   :root{
@@ -704,6 +710,7 @@
     <button class="btn-ghost editor-only" id="exportExcelBtn" title="Downloads an .xlsx with the quotation details (needs internet the first time, to load the export library)">Export Excel</button>
     <button class="btn-primary editor-only" id="downloadPdfBtn" title="Builds an A4 PDF in the page — no browser header or footer, and the edges are not cut off. Needs internet the first time, to load the PDF library. On iPhone, the share sheet opens so you can save the file.">Download PDF</button>
     <button class="btn-primary editor-only" id="printBtn" title="Opens your browser's print dialog — choose Save as PDF as the destination">Save as PDF</button>
+    <button class="btn-ghost" id="deviceModeBtn" title="Switch between the phone layout and a full laptop-style layout">📱 Phone view</button>
     <button class="btn-primary list-only" id="newQuotationBtn">+ New Quotation</button>
   </div>
 
@@ -2605,6 +2612,26 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   window.addEventListener('afterprint', restoreTitle);
   window.addEventListener('focus', () => { if(titleSwapped) setTimeout(restoreTitle, 400); });
 
+  // ---------------- Phone / Laptop view switch ----------------
+  // "Laptop view" forces a full desktop-width layout even on a phone (via the viewport meta tag);
+  // "Phone view" is the normal responsive layout. Download PDF looks the same in both.
+  let deviceMode = 'phone';
+  function applyDeviceMode(){
+    const meta = document.querySelector('meta[name="viewport"]');
+    if(meta) meta.setAttribute('content', deviceMode === 'laptop'
+      ? 'width=1100, initial-scale=0.35, minimum-scale=0.2, maximum-scale=5, user-scalable=yes'
+      : 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
+    document.getElementById('deviceModeBtn').textContent = deviceMode === 'laptop' ? '🖥 Laptop view' : '📱 Phone view';
+  }
+  async function setDeviceMode(m){
+    deviceMode = (m === 'laptop') ? 'laptop' : 'phone';
+    try{ localStorage.setItem('qb_deviceMode', deviceMode); }catch(e){}
+    await saveViewPrefs();
+    // Reload so the browser re-reads the viewport from scratch (iPhone Safari only honours it at load).
+    location.reload();
+  }
+  document.getElementById('deviceModeBtn').addEventListener('click', () => setDeviceMode(deviceMode === 'laptop' ? 'phone' : 'laptop'));
+
   // ---------------- Download PDF (in-page, no browser print chrome) ----------------
   // iPhone Safari always stamps a header/footer on print-to-PDF and clips whatever doesn't
   // fit the phone-width layout. This builds the PDF itself: the quote is laid out at the
@@ -3705,11 +3732,13 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
         if(p.viewMode === 'list' || p.viewMode === 'grid') viewMode = p.viewMode;
         if(['updatedAt','client','date','docNo'].includes(p.sortField)) sortField = p.sortField;
         if(p.sortDir === 'asc' || p.sortDir === 'desc') sortDir = p.sortDir;
+        if(p.deviceMode === 'laptop') deviceMode = 'laptop';
+        try{ localStorage.setItem('qb_deviceMode', deviceMode); }catch(e){}
       }
     }catch(e){ /* use defaults */ }
   }
   async function saveViewPrefs(){
-    try{ await storageAdapter.set('qb_pref', JSON.stringify({viewMode, sortField, sortDir}), false); }catch(e){ /* ignore */ }
+    try{ await storageAdapter.set('qb_pref', JSON.stringify({viewMode, sortField, sortDir, deviceMode}), false); }catch(e){ /* ignore */ }
   }
 
   function sortEntries(list){
@@ -4687,6 +4716,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   async function boot(){
     syncDocDatePrint();
     await loadViewPrefs();
+    applyDeviceMode();
     await migrateLegacyDraftIfAny();
     updateUndoRedoButtons();
     updateConvertButtonUI();
