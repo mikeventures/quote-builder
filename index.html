@@ -720,7 +720,7 @@
         <h1 id="listTitle">My Quotations</h1>
         <div class="list-header-actions">
           <button class="btn-ghost" id="exportTrackerBtn" title="Download every quotation as one tracking sheet (No / Client / Address / Quotation No / Inspection / Send date / Result)">📋 Export tracker</button>
-          <button class="btn-ghost" id="exportBackupBtn" title="Download all your quotations as one backup file">⇩ Backup</button>
+          <button class="btn-ghost" id="exportBackupBtn" title="Download a backup file — you choose which quotations/invoices to include">⇩ Backup</button>
           <button class="btn-ghost" id="importBackupBtnTrigger" title="Restore quotations from a backup file, or add a quote from an AI-made .json file">⇧ Restore</button>
           <button class="btn-primary" id="importAIBtn" title="Paste a quotation written by an AI bot (Grok, ChatGPT, Claude…) and turn it into an editable quotation">🤖 Import from AI</button>
           <input type="file" id="importBackupInput" accept=".json,.txt,application/json,text/plain" style="display:none">
@@ -912,6 +912,25 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     </div>
   </div>
 
+<div class="modal-overlay no-print" id="pickOverlay">
+  <div class="ai-modal" role="dialog" aria-label="Choose documents">
+    <div class="annot-head"><span class="tick"></span><span id="pickTitle">Choose documents</span></div>
+    <div class="ai-body">
+      <input type="search" id="pickSearch" placeholder="Search number, client, date…" style="width:100%;background:#111317;color:#e7e5df;border:1px solid #2e333a;border-radius:4px;padding:9px 10px;font-size:14px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn-ghost" id="pickAll" type="button">Select all</button>
+        <button class="btn-ghost" id="pickNone" type="button">Select none</button>
+        <span id="pickCount" style="font-size:12.5px;color:#a8adb5;margin-left:auto"></span>
+      </div>
+      <div id="pickList" style="max-height:48vh;overflow:auto;border:1px solid #2e333a;border-radius:4px"></div>
+      <div id="pickNote" style="font-size:12px;color:#a8adb5"></div>
+    </div>
+    <div class="ai-foot">
+      <button class="btn-ghost" id="pickCancel" type="button">Cancel</button>
+      <button class="btn-primary" id="pickGo" type="button" disabled>Go</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay no-print" id="aiImportOverlay">
   <div class="ai-modal" role="dialog" aria-label="Import quotation from AI">
     <div class="annot-head"><span class="tick"></span>Import from AI<span class="hint">creates a normal, editable quotation</span></div>
@@ -4101,13 +4120,77 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   });
 
   // ---------------- Backup / Restore (for moving your library between devices) ----------------
+  // Generic "tick the documents you want" dialog, used by both Backup and Restore.
+  // items: [{id, label, sub, tag, tagClass, checked}]  ->  Promise<array of ids> (null = cancelled)
+  function pickDocs(opts){
+    return new Promise(resolve => {
+      const ov = document.getElementById('pickOverlay'), list = document.getElementById('pickList');
+      const search = document.getElementById('pickSearch'), go = document.getElementById('pickGo');
+      const state = {}; opts.items.forEach(it => { state[it.id] = !!it.checked; });
+      document.getElementById('pickTitle').textContent = opts.title;
+      document.getElementById('pickNote').textContent = opts.note || '';
+      go.textContent = opts.actionLabel;
+      search.value = '';
+      const esc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      function selectedIds(){ return opts.items.filter(it => state[it.id]).map(it => it.id); }
+      function refreshCount(){
+        const n = selectedIds().length;
+        document.getElementById('pickCount').textContent = n + ' of ' + opts.items.length + ' selected';
+        go.disabled = n === 0;
+        go.textContent = opts.actionLabel + (n ? ' (' + n + ')' : '');
+      }
+      function render(){
+        const q = search.value.trim().toLowerCase();
+        list.innerHTML = opts.items.filter(it => !q || (it.label + ' ' + (it.sub||'') + ' ' + (it.tag||'')).toLowerCase().indexOf(q) > -1).map(it =>
+          '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #2e333a;cursor:pointer">' +
+            '<input type="checkbox" data-id="' + esc(it.id) + '"' + (state[it.id] ? ' checked' : '') + ' style="margin-top:3px;width:18px;height:18px;flex:none">' +
+            '<span style="flex:1;min-width:0"><span style="display:block;font-size:14px;color:#e7e5df;word-break:break-word">' + esc(it.label) + '</span>' +
+            '<span style="display:block;font-size:12px;color:#a8adb5">' + esc(it.sub || '') + '</span></span>' +
+            (it.tag ? '<span style="font-size:11px;padding:2px 7px;border-radius:10px;background:#2e333a;color:' + (it.tagColor || '#cfd3d8') + ';white-space:nowrap">' + esc(it.tag) + '</span>' : '') +
+          '</label>').join('') || '<div style="padding:14px;color:#a8adb5;font-size:13px">Nothing matches.</div>';
+        refreshCount();
+      }
+      function close(result){
+        ov.classList.remove('open');
+        list.removeEventListener('change', onChange); search.removeEventListener('input', render);
+        document.getElementById('pickAll').onclick = document.getElementById('pickNone').onclick = go.onclick = document.getElementById('pickCancel').onclick = null;
+        resolve(result);
+      }
+      function onChange(e){ const id = e.target && e.target.getAttribute('data-id'); if(id){ state[id] = e.target.checked; refreshCount(); } }
+      list.addEventListener('change', onChange);
+      search.addEventListener('input', render);
+      const visibleIds = () => Array.prototype.map.call(list.querySelectorAll('input[data-id]'), c => c.getAttribute('data-id'));
+      document.getElementById('pickAll').onclick = () => { visibleIds().forEach(id => state[id] = true); render(); };
+      document.getElementById('pickNone').onclick = () => { visibleIds().forEach(id => state[id] = false); render(); };
+      document.getElementById('pickCancel').onclick = () => close(null);
+      go.onclick = () => close(selectedIds());
+      ov.classList.add('open');
+      render();
+    });
+  }
+  function pickLabel(e){
+    const typ = e.docType === 'invoice' ? 'Invoice' : (e.docType === 'proposal' ? 'Proposal' : 'Quote');
+    return { label: (e.docNo || '(no number)') + ' — ' + (e.client || 'No client name'), sub: [typ, e.date || '', e.total || ''].filter(Boolean).join(' · ') };
+  }
+
   async function exportBackup(){
     const btn = document.getElementById('exportBackupBtn');
     const originalLabel = btn.textContent;
+    const idxAll = await loadIndex();
+    if(!idxAll.length){ alert('Nothing to back up yet.'); return; }
+    const sorted = idxAll.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const picked = await pickDocs({
+      title: 'Back up — choose documents',
+      actionLabel: 'Download backup',
+      note: 'Tick only what you want in the file. Photos are included. Items in Trash are listed but not ticked.',
+      items: sorted.map(e => Object.assign({ id: e.id, checked: !e.deletedAt, tag: e.deletedAt ? 'In Trash' : '' }, pickLabel(e)))
+    });
+    if(!picked || !picked.length) return;
     btn.textContent = '⏳ Preparing backup…';
     btn.disabled = true;
     try{
-      const idx = await loadIndex();
+      const want = new Set(picked);
+      const idx = idxAll.filter(e => want.has(e.id));
       const docs = {};
       for(const entry of idx){
         try{
@@ -4124,7 +4207,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'quotations-backup-' + new Date().toISOString().slice(0,10) + '.json';
+      const one = idx.length === 1 ? '-' + String(idx[0].docNo || 'doc').replace(/[^A-Za-z0-9]+/g, '-') : (idx.length < idxAll.length ? '-' + idx.length + '-selected' : '');
+      a.download = 'quotations-backup' + one + '-' + new Date().toISOString().slice(0,10) + '.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -4138,14 +4222,17 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   async function importBackupFile(file){
     const trigger = document.getElementById('importBackupBtnTrigger');
     const originalLabel = trigger.textContent;
-    trigger.textContent = '⏳ Restoring…';
-    trigger.disabled = true;
+    let backup = null, text = '';
     try{
-      const text = await file.text();
-      let backup = null;
+      text = await file.text();
       try{ backup = JSON.parse(text); }catch(e){ /* not plain JSON — may still be AI text */ }
-      if(!backup || !Array.isArray(backup.index) || typeof backup.docs !== 'object'){
-        // Not a full backup: maybe a quotation written by an AI bot (same format as "Import from AI").
+    }catch(err){
+      alert("Couldn't read that file.");
+      return;
+    }
+    if(!backup || !Array.isArray(backup.index) || typeof backup.docs !== 'object'){
+      // Not a full backup: maybe a quotation written by an AI bot (same format as "Import from AI").
+      try{
         const res = await aiImportCreate(text);
         if(res && res.id){
           alert('Imported new quotation ' + res.docNo + ' (' + res.count + ' item(s)). It is now in your list.');
@@ -4153,25 +4240,46 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
         } else if(res && res.error){
           alert("That doesn't look like a quotations backup or an AI quotation file. " + res.error);
         }
-        return;
-      }
+      }catch(err){ console.error('AI import failed', err); alert("Couldn't read that file."); }
+      return;
+    }
+    try{
       const idx = await loadIndex();
-      let added = 0, updated = 0;
-      for(const entry of backup.index){
-        const docState = backup.docs[entry.id];
-        if(!docState) continue;
-        const i = idx.findIndex(e => e.id === entry.id);
-        if(i === -1 || (entry.updatedAt||0) > (idx[i].updatedAt||0)){
-          if(!entry.createdBy) entry.createdBy = (i > -1 && idx[i].createdBy) ? idx[i].createdBy : currentUserEmail();
-          await savePhotoBlobsForDoc(entry.id, docState, true);
-          const lightState = stripPhotoOriginals(docState);
-          await storageAdapter.set(docKey(entry.id), JSON.stringify(lightState), false);
-          if(i === -1){ idx.push(entry); added++; } else { idx[i] = entry; updated++; }
+      const entries = backup.index.filter(e => e && backup.docs[e.id]);
+      if(!entries.length){ alert('That backup file has no quotations in it.'); return; }
+      const items = entries.map(e => {
+        const cur = idx.find(x => x.id === e.id);
+        let tag = 'New', color = '#9fd8a8', checked = true;
+        if(cur){
+          if((e.updatedAt || 0) > (cur.updatedAt || 0)){ tag = 'Newer than yours'; color = '#e08a2c'; }
+          else { tag = (e.updatedAt || 0) === (cur.updatedAt || 0) ? 'Same as yours' : 'Older than yours'; color = '#a8adb5'; checked = false; }
         }
+        return Object.assign({ id: e.id, checked: checked, tag: tag, tagColor: color }, pickLabel(e));
+      });
+      const picked = await pickDocs({
+        title: 'Restore — choose documents',
+        actionLabel: 'Restore',
+        note: 'Ticked by default: new ones and ones newer than yours. If you tick one marked "Same/Older than yours", it will REPLACE your current copy.',
+        items: items
+      });
+      if(!picked || !picked.length) return;
+      trigger.textContent = '⏳ Restoring…';
+      trigger.disabled = true;
+      let added = 0, updated = 0;
+      const want = new Set(picked);
+      for(const entry of entries){
+        if(!want.has(entry.id)) continue;
+        const docState = backup.docs[entry.id];
+        const i = idx.findIndex(e => e.id === entry.id);
+        if(!entry.createdBy) entry.createdBy = (i > -1 && idx[i].createdBy) ? idx[i].createdBy : currentUserEmail();
+        await savePhotoBlobsForDoc(entry.id, docState, true);
+        const lightState = stripPhotoOriginals(docState);
+        await storageAdapter.set(docKey(entry.id), JSON.stringify(lightState), false);
+        if(i === -1){ idx.push(entry); added++; } else { idx[i] = entry; updated++; }
       }
       await saveIndex(idx);
       renderList();
-      alert('Backup restored: ' + added + ' new quotation(s), ' + updated + ' updated. Existing newer quotations were left as-is.');
+      alert('Restored: ' + added + ' new, ' + updated + ' replaced.');
     }catch(err){
       console.error('Import failed', err);
       alert("Couldn't read that backup file — make sure it's a backup downloaded from this tool's \"⇩ Backup\" button.");
