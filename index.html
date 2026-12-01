@@ -168,7 +168,7 @@
      typed update is never scrolled out of view mid-edit. Positioned relative to its own
      wrapper (.quote-card-status / .status-cell below) so it overlays neighbouring controls
      instead of pushing them around. */
-  .status-input:focus{
+  input.status-input:focus{
     position:absolute; top:50%; left:0; transform:translateY(-50%);
     z-index:30; width:auto; min-width:130px; max-width:min(340px, 92vw);
     outline:2px solid var(--amber); outline-offset:1px; cursor:text; text-align:left;
@@ -183,7 +183,22 @@
   .status-input.st-cancelled{ background:#f0f0f1; border-color:#d8d9db; color:#6b6f75; } /* legacy value, dropped from the suggestion list but still colour-coded if an old quotation has it stored */
   .status-input.st-stillcomparing{ background:#f2eefc; border-color:#d9c9f0; color:#6a3fa0; }
   .status-input.st-noresponseafterquote{ background:#f4efe8; border-color:#e0d2c0; color:#8a6b4a; }
+  .status-input.st-depositpaid{ background:#e8f0fb; border-color:#bccfea; color:#2b5285; }
+  .status-input.st-other{ background:#f2eefc; border-color:#d9c9f0; color:#6a3fa0; }
   .status-input.st-saving{ opacity:.55; }
+  /* Status dropdown on the list: Pending / Deposit paid / Completed / Others (typed). */
+  select.status-input{
+    cursor:pointer; -webkit-appearance:none; appearance:none; text-align:center; text-align-last:center;
+    padding-right:22px;
+    background-image:linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size:4px 4px; background-repeat:no-repeat;
+  }
+  select.status-input:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  /* The colour classes use the background shorthand, which drops the arrow; put it back. */
+  select.status-input[class*="st-"]{
+    background-image:linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size:4px 4px; background-repeat:no-repeat;
+  }
   .quote-card-status{ margin-top:8px; position:relative; }
   .quote-card-status .status-input{ max-width:none; }
   .quote-card-status .status-input:focus{ max-width:min(340px, 92vw); }
@@ -489,6 +504,52 @@
   }
 
 
+  /* ---------- Status filter chips + follow-up dates (list page) ---------- */
+  .status-filter{ display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  .sf-chip{ background:#2b3038; color:#c7cbd1; padding:6px 11px; font-size:12px; border-radius:999px; }
+  .sf-chip .n{ opacity:.65; margin-left:5px; font-weight:500; }
+  .sf-chip:hover{ background:#383f49; }
+  .sf-chip.active{ background:var(--amber); color:#1a1a1a; }
+  .sf-chip.due:not(.active){ color:#f0b3a6; }
+  .fu-wrap{ display:flex; align-items:center; gap:6px; font-size:11px; color:var(--ink-soft); margin-top:6px; cursor:default; }
+  .fu-wrap span{ white-space:nowrap; }
+  .fu-wrap input{ font:inherit; font-size:11.5px; border:1px solid var(--line); border-radius:3px; padding:3px 5px; color:var(--ink); background:#fff; min-width:0; flex:1 1 auto; width:100%; max-width:150px; }
+  .fu-wrap.due span{ color:#a2453a; font-weight:800; }
+  .fu-wrap.due input{ border-color:#e3a397; background:#fdf1ef; color:#a2453a; font-weight:700; }
+  .fu-due-badge{ display:inline-block; font-size:9px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:2px 6px; border-radius:2px; background:#fbe1dc; color:#a2453a; margin-left:6px; vertical-align:middle; }
+  .status-cell{ flex-direction:column; align-items:stretch; gap:4px; }
+  .quote-row .fu-wrap{ margin-top:0; }
+  .quote-row .fu-wrap span{ display:none; }
+  .quote-row .fu-wrap input{ max-width:none; }
+  .quote-card-balance{ font-size:11.5px; color:#2b5285; font-weight:700; margin-top:3px; }
+  .quote-row-bal{ display:block; font-size:10.5px; color:#2b5285; font-weight:700; }
+
+  /* ---------- Discount / SST / deposit lines above and below the total ---------- */
+  .totals-table tr.adj-row td{ font-size:13px; }
+  .adj-input{ margin-left:8px; font:inherit; font-size:12px; border:1px solid var(--line); border-radius:3px; padding:3px 6px; width:118px; background:#fff; color:var(--ink); }
+  select.adj-input{ width:auto; padding:3px 4px; }
+  .adj-input:focus{ outline:none; border-color:var(--amber); background:var(--amber-tint); }
+  .totals-table tr.adj-hide, body:not(.invoice-mode) .totals-table tr.inv-only{ display:none; }
+  .totals-table tr.balance td{ color:#2b5285; }
+  @media print{ .totals-table tr.adj-empty{ display:none !important; } }
+  .pdf-render .totals-table tr.adj-empty{ display:none !important; }
+  @media (max-width:560px){ .adj-input{ width:96px; } }
+
+  /* ---------- Saved items library ---------- */
+  .add-item-row{ display:flex; gap:10px; }
+  #addItemBtn{ flex:1 1 auto; }
+  .add-item-btn.lib-btn{ width:auto; flex:0 0 auto; white-space:nowrap; }
+  .lib-search{ width:100%; background:#111317; color:#e7e5df; border:1px solid #2e333a; border-radius:4px; padding:9px 10px; font-size:13px; }
+  .lib-list{ display:flex; flex-direction:column; border:1px solid #2e333a; border-radius:4px; max-height:34vh; overflow:auto; }
+  .lib-row{ display:flex; gap:8px; align-items:center; padding:9px 10px; border-top:1px solid #2e333a; }
+  .lib-row:first-child{ border-top:0; }
+  .lib-txt{ flex:1 1 auto; min-width:0; }
+  .lib-title{ font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lib-meta{ font-size:11.5px; color:#a8adb5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lib-row button{ padding:6px 11px; font-size:12px; flex:0 0 auto; }
+  .lib-empty{ padding:14px; color:#a8adb5; font-size:12.5px; text-align:center; }
+  .lib-sub{ font-size:11px; font-weight:800; color:#e08a2c; text-transform:uppercase; letter-spacing:.06em; margin-top:4px; }
+
   /* ---------- Import from AI dialog ---------- */
   .ai-modal{ background:#1b1e23; border-radius:6px; width:100%; max-width:640px; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.6); color:#e7e5df; }
   .ai-modal .ai-body{ padding:14px 16px; overflow:auto; display:flex; flex-direction:column; gap:10px; }
@@ -750,6 +811,7 @@
           <button class="btn-danger" id="emptyTrashBtn">Empty trash</button>
         </div>
       </div>
+      <div class="status-filter" id="statusFilter" role="group" aria-label="Filter by status"></div>
     </div>
     <div class="list-empty" id="listEmpty" style="display:none">No quotations yet — click "+ New Quotation" above to start your first one.</div>
     <div class="quote-list" id="quoteList"></div>
@@ -795,8 +857,10 @@
         <label>Inspection by<input type="text" id="trackInspectBy" placeholder="Who inspected"></label>
         <label>Quotation send date<input type="date" id="trackSendDate"></label>
         <label>Result<input type="text" id="trackResult" list="trackResultOptions" placeholder="Pending"></label>
+        <label>Follow-up date<input type="date" id="trackFollowUp" title="On this day the case is flagged on the list, until its status is Completed"></label>
         <datalist id="trackResultOptions">
           <option value="Pending"></option>
+          <option value="Deposit paid"></option>
           <option value="Follow up"></option>
           <option value="Still comparing"></option>
           <option value="No response after quote"></option>
@@ -821,6 +885,7 @@
       </div>
       <div class="add-item-row no-print">
         <button class="add-item-btn" id="addItemBtn">+ Add line item</button>
+        <button class="add-item-btn lib-btn" id="openLibBtn" title="Insert a line you saved before, or save a line from this quotation">📚 Saved items</button>
       </div>
 
       <div class="totals-wrap">
@@ -836,9 +901,31 @@
               </select>
             </td>
           </tr>
+          <tr class="adj-row adj-hide adj-empty" id="subtotalRow">
+            <td class="label">Subtotal</td>
+            <td class="value" id="subtotalVal"></td>
+          </tr>
+          <tr class="adj-row adj-empty" id="discountRow">
+            <td class="label"><span id="discountLabel">Discount</span><input class="adj-input no-print" id="discountInput" placeholder="e.g. 500 or 10%" inputmode="decimal" aria-label="Discount (amount or %)"></td>
+            <td class="value" id="discountVal"></td>
+          </tr>
+          <tr class="adj-row adj-empty" id="sstRow">
+            <td class="label"><span id="sstLabel">SST</span><select class="adj-input no-print" id="sstSelect" aria-label="SST rate">
+              <option value="">None</option><option value="6">6%</option><option value="8">8%</option>
+            </select></td>
+            <td class="value" id="sstVal"></td>
+          </tr>
           <tr class="grand">
             <td class="label">Total Amount Due</td>
             <td class="value" id="grandTotal">RM 0.00</td>
+          </tr>
+          <tr class="adj-row inv-only adj-empty" id="depositRow">
+            <td class="label"><span>Less: deposit received</span><input class="adj-input no-print" id="depositInput" placeholder="amount" inputmode="decimal" aria-label="Deposit received"></td>
+            <td class="value" id="depositVal"></td>
+          </tr>
+          <tr class="grand balance inv-only adj-hide" id="balanceRow">
+            <td class="label">Balance Due</td>
+            <td class="value" id="balanceVal"></td>
           </tr>
         </table>
       </div>
@@ -947,6 +1034,20 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     <div class="ai-foot">
       <button class="btn-ghost" id="aiImportCancel">Cancel</button>
       <button class="btn-primary" id="aiImportGo" disabled>Create quotation</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay no-print" id="libOverlay">
+  <div class="ai-modal" role="dialog" aria-label="Saved items">
+    <div class="annot-head"><span class="tick"></span>Saved items<span class="hint">kept in this browser, for every quotation</span></div>
+    <div class="ai-body">
+      <input type="search" class="lib-search" id="libSearch" placeholder="Search saved items…">
+      <div class="lib-list" id="libList"></div>
+      <div class="lib-sub">Save a line from this quotation</div>
+      <div class="lib-list" id="libFromDoc"></div>
+    </div>
+    <div class="ai-foot">
+      <button class="btn-primary" id="libClose">Done</button>
     </div>
   </div>
 </div>
@@ -1143,7 +1244,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // Internal tracking fields — screen-only, never printed, exported to the tracking sheet.
   // Kept separate from FIELD_IDS because those are contenteditable divs read via innerText,
   // while these are real <input> elements read via .value.
-  const TRACK_IDS = ['trackInspectDate','trackInspectBy','trackSendDate','trackResult'];
+  const TRACK_IDS = ['trackInspectDate','trackInspectBy','trackSendDate','trackResult','trackFollowUp'];
 
   const FIELD_IDS = ['docTitle','companyName','companyReg','companyAddr1','companyAddr2','companyContact',
                      'billName','billAddr','billPhone','introLine',
@@ -1712,11 +1813,77 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     if(el){ el.innerText = item.total; }
   }
 
-  function updateGrandTotal(){
-    let grand = 0;
-    items.forEach(it => grand += parseNum(it.total));
-    document.getElementById('grandTotal').textContent = fmtMoney(grand);
+  // ---------------- Discount / SST / deposit ----------------
+  // Subtotal = sum of the lines. Discount is an amount ("500") or a percentage ("10%") of the
+  // subtotal. SST is charged on (subtotal − discount). Deposit and balance only apply to invoices.
+  let adjust = { discount:'', sst:'', deposit:'' };
+  function round2(n){ return Math.round(n * 100) / 100; }
+  function computeTotalsFor(itemList, adj, type){
+    adj = adj || {};
+    let subtotal = 0;
+    (itemList || []).forEach(it => subtotal += parseNum(it.total));
+    const draw = String(adj.discount || '').trim();
+    let discount = 0, discountPct = null;
+    if(draw){
+      if(/%\s*$/.test(draw)){ discountPct = parseNum(draw); discount = round2(subtotal * discountPct / 100); }
+      else discount = parseNum(draw);
+    }
+    const rate = parseFloat(adj.sst) || 0;
+    const sst = round2((subtotal - discount) * rate / 100);
+    const grand = round2(subtotal - discount + sst);
+    const deposit = normDocType(type) === 'invoice' ? parseNum(String(adj.deposit || '')) : 0;
+    return { subtotal, discount, discountPct, rate, sst, grand, deposit, balance: round2(grand - deposit) };
   }
+  function computeTotals(){ return computeTotalsFor(items, adjust, docType); }
+  function syncAdjustInputs(){
+    document.getElementById('discountInput').value = adjust.discount || '';
+    document.getElementById('sstSelect').value = adjust.sst || '';
+    document.getElementById('depositInput').value = adjust.deposit || '';
+  }
+  function updateGrandTotal(){
+    const t = computeTotals();
+    const byId = id => document.getElementById(id);
+    byId('subtotalRow').classList.toggle('adj-hide', !(t.discount || t.sst));
+    byId('subtotalRow').classList.toggle('adj-empty', !(t.discount || t.sst));
+    byId('subtotalVal').textContent = fmtMoney(t.subtotal);
+    byId('discountLabel').textContent = 'Discount' + (t.discountPct !== null && t.discount ? ' (' + t.discountPct + '%)' : '');
+    byId('discountVal').textContent = t.discount ? ('− ' + fmtMoney(t.discount)) : '';
+    byId('discountRow').classList.toggle('adj-empty', !t.discount);
+    byId('sstLabel').textContent = t.rate ? ('SST ' + t.rate + '%') : 'SST';
+    byId('sstVal').textContent = t.rate ? fmtMoney(t.sst) : '';
+    byId('sstRow').classList.toggle('adj-empty', !t.rate);
+    byId('grandTotal').textContent = fmtMoney(t.grand);
+    byId('depositVal').textContent = t.deposit ? ('− ' + fmtMoney(t.deposit)) : '';
+    byId('depositRow').classList.toggle('adj-empty', !t.deposit);
+    byId('balanceRow').classList.toggle('adj-hide', !t.deposit);
+    byId('balanceRow').classList.toggle('adj-empty', !t.deposit);
+    byId('balanceVal').textContent = fmtMoney(t.balance);
+  }
+  // An invoice with a deposit entered moves from blank/Pending to "Deposit paid" by itself.
+  function maybeMarkDepositPaid(){
+    if(docType !== 'invoice' || !(parseNum(String(adjust.deposit || '')) > 0)) return;
+    const r = document.getElementById('trackResult');
+    const cur = r.value.trim().toLowerCase();
+    if(cur === '' || cur === 'pending'){ r.value = 'Deposit paid'; scheduleSave(); }
+  }
+  [['discountInput','discount'], ['depositInput','deposit']].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    el.addEventListener('focus', () => { el._before = snapshotNow(); });
+    el.addEventListener('input', () => { adjust[key] = el.value; updateGrandTotal(); scheduleSave(); });
+    el.addEventListener('change', () => {
+      if(el._before){ commitHistory(el._before); el._before = null; }
+      if(key === 'deposit') maybeMarkDepositPaid();
+    });
+  });
+  (function(){
+    const el = document.getElementById('sstSelect');
+    el.addEventListener('focus', () => { el._before = snapshotNow(); });
+    el.addEventListener('change', () => {
+      const before = el._before || snapshotNow();
+      adjust.sst = el.value; updateGrandTotal();
+      commitHistory(before); el._before = snapshotNow(); scheduleSave();
+    });
+  })();
 
   document.getElementById('currencySelect').addEventListener('focus', function(){ this._before = snapshotNow(); });
   document.getElementById('currencySelect').addEventListener('change', function(){
@@ -3314,7 +3481,15 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
         rows.push([desc, it.qty, it.qtyCalc||'', it.price, it.total]);
       });
       rows.push([]);
+      const tt = computeTotals();
+      if(tt.discount || tt.sst) rows.push(['', '', '', 'Subtotal', fmtMoney(tt.subtotal)]);
+      if(tt.discount) rows.push(['', '', '', document.getElementById('discountLabel').textContent, '- ' + fmtMoney(tt.discount)]);
+      if(tt.rate) rows.push(['', '', '', 'SST ' + tt.rate + '%', fmtMoney(tt.sst)]);
       rows.push(['', '', '', 'Total Amount Due', document.getElementById('grandTotal').textContent]);
+      if(tt.deposit){
+        rows.push(['', '', '', 'Less: deposit received', '- ' + fmtMoney(tt.deposit)]);
+        rows.push(['', '', '', 'Balance Due', fmtMoney(tt.balance)]);
+      }
       rows.push([]);
       rows.push(['Payment Terms', g('termsPayment')]);
       rows.push(['Lead Time', g('termsLead')]);
@@ -3545,6 +3720,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   function updateConvertButtonUI(){
     const btn = document.getElementById('convertInvoiceBtn');
     document.body.classList.toggle('proposal-mode', docType === 'proposal');
+    document.body.classList.toggle('invoice-mode', docType === 'invoice');
+    updateGrandTotal();
     document.getElementById('makeProposalBtn').style.display = (docType === 'proposal') ? 'none' : '';
     if(docType === 'proposal'){
       btn.textContent = '📄 Proposal (no prices)';
@@ -3709,17 +3886,21 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       client: client,
       date: state.docDate || '',
       result: (state.tracking && state.tracking.trackResult) || '',
+      followUp: (state.tracking && state.tracking.trackFollowUp) || '',
       total: state.docType === 'proposal' ? '' : document.getElementById('grandTotal').textContent,
+      balance: (normDocType(state.docType) === 'invoice' && computeTotals().deposit) ? document.getElementById('balanceVal').textContent : '',
       updatedAt: Date.now()
     };
   }
 
-  function showListView(){
-    flushSave(); // must run before nulling currentDocId below, or a still-pending debounced
+  async function showListView(){
+    const pending = flushSave(); // must run before nulling currentDocId below, or a still-pending debounced
     // save (e.g. a photo added seconds ago) gets silently cancelled instead of completing
     document.body.classList.remove('view-editor');
     document.body.classList.add('view-list');
     currentDocId = null;
+    // Wait for that save, so a quotation made a moment ago is already on the list.
+    try{ await pending; }catch(e){ /* the save reports its own errors */ }
     renderList();
   }
   function showEditorView(){
@@ -3742,6 +3923,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   let sortField = 'updatedAt';
   let sortDir = 'desc';
   let selectedTrashIds = new Set();
+  let statusFilter = 'all';
+  let liveEntries = [];   // every non-deleted entry, for the filter counts
 
   async function loadViewPrefs(){
     try{
@@ -3751,13 +3934,14 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
         if(p.viewMode === 'list' || p.viewMode === 'grid') viewMode = p.viewMode;
         if(['updatedAt','client','date','docNo'].includes(p.sortField)) sortField = p.sortField;
         if(p.sortDir === 'asc' || p.sortDir === 'desc') sortDir = p.sortDir;
+        if(typeof p.statusFilter === 'string') statusFilter = p.statusFilter;
         if(p.deviceMode === 'laptop') deviceMode = 'laptop';
         try{ localStorage.setItem('qb_deviceMode', deviceMode); }catch(e){}
       }
     }catch(e){ /* use defaults */ }
   }
   async function saveViewPrefs(){
-    try{ await storageAdapter.set('qb_pref', JSON.stringify({viewMode, sortField, sortDir, deviceMode}), false); }catch(e){ /* ignore */ }
+    try{ await storageAdapter.set('qb_pref', JSON.stringify({viewMode, sortField, sortDir, deviceMode, statusFilter}), false); }catch(e){ /* ignore */ }
   }
 
   function sortEntries(list){
@@ -3793,7 +3977,10 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
 
   async function renderList(){
     const { ok: loadOk, data: idx } = await loadIndexRaw();
-    const filtered = sortEntries(idx.filter(e => showingTrash ? !!e.deletedAt : !e.deletedAt));
+    liveEntries = idx.filter(e => !e.deletedAt);
+    if(!showingTrash && statusFilter !== 'all' && !STATUS_FILTERS.some(f => f[0] === statusFilter)) statusFilter = 'all';
+    const filtered = sortEntries(idx.filter(e => showingTrash ? !!e.deletedAt : (!e.deletedAt && matchesStatusFilter(e))));
+    renderStatusFilter();
 
     document.getElementById('listTitle').textContent = showingTrash ? 'Trash' : 'My Quotations';
     const modeNote = storageMode === 'local'
@@ -3835,7 +4022,9 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     emptyEl.style.display = filtered.length ? 'none' : 'block';
     emptyEl.textContent = showingTrash
       ? 'Trash is empty.'
-      : 'No quotations yet — click "+ New Quotation" above to start your first one.';
+      : (liveEntries.length && statusFilter !== 'all'
+          ? 'Nothing matches this filter. Tap "All" to see every quotation.'
+          : 'No quotations yet — click "+ New Quotation" above to start your first one.');
 
     if(viewMode === 'list' && filtered.length){
       const header = document.createElement('div');
@@ -3878,7 +4067,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // colour and show as plain/uncoded the next time the list renders.
   function statusClass(v){
     const k = String(v || '').trim().toLowerCase().replace(/\s+/g, '');
-    return ['pending','followup','completed','approved','rejected','cancelled','stillcomparing','noresponseafterquote'].indexOf(k) > -1 ? ('st-' + k) : '';
+    if(!k) return '';
+    return ['pending','depositpaid','followup','completed','approved','rejected','cancelled','stillcomparing','noresponseafterquote'].indexOf(k) > -1 ? ('st-' + k) : 'st-other';
   }
   // While the box is narrow (list/card default width) a typed sentence can scroll out of view;
   // grow the box to fit the current text once it's focused/edited, capped by the CSS max-width
@@ -3891,68 +4081,160 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // a fixed dropdown — Mike wants to key in a more detailed update ("Follow up 15/9, waiting on
   // client") straight from the list, not just pick one of five fixed words. Saves on blur/Enter,
   // same "commit when you leave the field" pattern as the editor's own Result box.
+  // Mike's list statuses: pick Pending / Deposit paid / Completed, or "Others" to type your own
+  // (e.g. "Follow up 15/9, waiting on client"). Any older typed value still shows, with its colour.
+  const LIST_STATUS_CHOICES = ['Pending', 'Deposit paid', 'Completed'];
   function buildStatusInput(entry){
-    ensureStatusDatalist();
-    const inp = document.createElement('input');
-    inp.type = 'text';
-    inp.setAttribute('list', STATUS_DATALIST_ID);
-    inp.placeholder = 'Status';
-    const baseTitle = 'Status — same field as "Result" inside the quotation, and what the tracker export reports. Type anything, or pick a suggestion.';
-    const current = String(entry.result || '').trim();
-    inp.value = current;
-    inp.title = current ? (current + ' — tap to edit') : baseTitle;
-    inp.className = 'status-input ' + statusClass(current);
-    inp.onclick = (e) => e.stopPropagation();   // the card/row underneath opens the document
-    inp.onfocus = () => autosizeStatusInput(inp);
-    inp.oninput = () => autosizeStatusInput(inp);
-    inp.onkeydown = (e) => {
-      e.stopPropagation();
-      if(e.key === 'Enter'){ e.preventDefault(); inp.blur(); }
-      else if(e.key === 'Escape'){ inp.value = current; inp.blur(); }
-    };
-    const commit = async (e) => {
-      e.stopPropagation();
-      inp.style.width = '';   // back to the compact pill width now that editing is done
-      const value = inp.value.trim();
-      if(value === String(entry.result || '').trim()) return;   // nothing actually changed
-      inp.disabled = true;
-      inp.classList.add('st-saving');
+    const wrap = document.createElement('div');
+    wrap.className = 'status-cell-inner';
+    wrap.style.cssText = 'position:relative;width:100%;';
+    wrap.onclick = (e) => e.stopPropagation();   // the card/row underneath opens the document
+    async function commit(value){
+      if(value === String(entry.result || '').trim()) return true;
       const saved = await setDocStatus(entry.id, value);
-      inp.disabled = false;
-      inp.classList.remove('st-saving');
-      if(saved){
-        entry.result = value;
-        inp.value = value;
-        inp.title = value ? (value + ' — tap to edit') : baseTitle;
-        inp.className = 'status-input ' + statusClass(value);
-      } else {
-        inp.value = String(entry.result || '');   // put it back rather than showing a value that didn't save
-        alert("Couldn't save that status — nothing was changed.");
+      if(saved){ entry.result = value; renderStatusFilter(); if(entry._refreshDue) entry._refreshDue(); }
+      else alert("Couldn't save that status — nothing was changed.");
+      return saved;
+    }
+    function showSelect(){
+      wrap.innerHTML = '';
+      const cur = String(entry.result || '').trim();
+      const sel = document.createElement('select');
+      sel.className = 'status-input ' + statusClass(cur);
+      sel.title = cur ? (cur + ' — tap to change') : 'Status — same field as "Result" inside the quotation, and what the tracker export reports.';
+      sel.setAttribute('aria-label', 'Status');
+      const opts = [['', 'Status']].concat(LIST_STATUS_CHOICES.map(v => [v, v]));
+      if(cur && LIST_STATUS_CHOICES.indexOf(cur) < 0) opts.push([cur, cur]);
+      opts.push(['__other', 'Others (type your own)…']);
+      opts.forEach(([v, label]) => { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.appendChild(o); });
+      sel.value = cur;
+      sel.onkeydown = (e) => e.stopPropagation();
+      sel.onchange = async () => {
+        if(sel.value === '__other'){ showInput(cur && LIST_STATUS_CHOICES.indexOf(cur) < 0 ? cur : ''); return; }
+        sel.disabled = true; sel.classList.add('st-saving');
+        await commit(sel.value);
+        showSelect();
+      };
+      wrap.appendChild(sel);
+    }
+    function showInput(start){
+      wrap.innerHTML = '';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'status-input';
+      inp.placeholder = 'Type a status';
+      inp.value = start;
+      inp.setAttribute('aria-label', 'Type a status');
+      let done = false;
+      async function finish(save){
+        if(done) return; done = true;
+        inp.style.width = '';
+        if(save){ inp.disabled = true; inp.classList.add('st-saving'); await commit(inp.value.trim()); }
+        showSelect();
       }
-    };
-    inp.onblur = commit;   // commit on leaving the field (Enter above just forces a blur)
-    return inp;
+      inp.oninput = () => autosizeStatusInput(inp);
+      inp.onkeydown = (e) => {
+        e.stopPropagation();
+        if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
+        else if(e.key === 'Escape'){ finish(false); }
+      };
+      inp.onblur = () => finish(true);
+      wrap.appendChild(inp);
+      inp.focus();
+      autosizeStatusInput(inp);
+    }
+    showSelect();
+    return wrap;
   }
   // Writes to the document itself (the source of truth, and what the tracker export reads), then
   // updates the index copy the list renders from. Deliberately does NOT bump updatedAt: under the
   // default "Last updated" sort, doing so would jump the row out from under the pointer mid-click.
-  async function setDocStatus(id, value){
+  async function setDocTracking(id, trackKey, indexKey, value){
     try{
       const res = await storageAdapter.get(docKey(id), false);
       if(!res || !res.value) return false;
       const state = JSON.parse(res.value);
       state.tracking = state.tracking || {};
-      state.tracking.trackResult = value;
+      state.tracking[trackKey] = value;
       await storageAdapter.set(docKey(id), JSON.stringify(state), false);
       const idx = await loadIndex();
       const i = idx.findIndex(e => e.id === id);
-      if(i > -1){ idx[i].result = value; await saveIndex(idx); }
+      if(i > -1){ idx[i][indexKey] = value; await saveIndex(idx); }
       return true;
     }catch(err){
-      console.error('Status update failed', err);
+      console.error('Tracking update failed', err);
       return false;
     }
   }
+  function setDocStatus(id, value){ return setDocTracking(id, 'trackResult', 'result', value); }
+
+  // ---------------- Status filter + follow-up dates ----------------
+  const STATUS_FILTERS = [['all','All'], ['Pending','Pending'], ['Deposit paid','Deposit paid'], ['Completed','Completed'],
+    ['__other','Others'], ['__none','No status'], ['__due','⏰ Follow-up due']];
+  function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function statusBucket(e){
+    const v = String(e.result || '').trim();
+    if(!v) return '__none';
+    const m = LIST_STATUS_CHOICES.find(c => c.toLowerCase() === v.toLowerCase());
+    return m || '__other';
+  }
+  // Due on or after the follow-up date, until the case is closed.
+  function isFollowUpDue(e){
+    return !!e.followUp && e.followUp <= todayISO() && !/^(completed|rejected|cancelled)$/i.test(String(e.result || '').trim());
+  }
+  function matchesStatusFilter(e){
+    if(statusFilter === 'all') return true;
+    if(statusFilter === '__due') return isFollowUpDue(e);
+    return statusBucket(e) === statusFilter;
+  }
+  function renderStatusFilter(){
+    const box = document.getElementById('statusFilter');
+    box.style.display = showingTrash ? 'none' : 'flex';
+    box.innerHTML = '';
+    if(showingTrash) return;
+    STATUS_FILTERS.forEach(([key, label]) => {
+      const n = key === 'all' ? liveEntries.length
+        : liveEntries.filter(e => key === '__due' ? isFollowUpDue(e) : statusBucket(e) === key).length;
+      if(key === '__none' && !n && statusFilter !== key) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sf-chip' + (statusFilter === key ? ' active' : '') + (key === '__due' && n ? ' due' : '');
+      b.setAttribute('aria-pressed', String(statusFilter === key));
+      b.textContent = label;
+      const c = document.createElement('span'); c.className = 'n'; c.textContent = n; b.appendChild(c);
+      b.onclick = () => { statusFilter = key; saveViewPrefs(); renderList(); };
+      box.appendChild(b);
+    });
+  }
+  function buildFollowUpInput(entry, onDueChange){
+    const wrap = document.createElement('label');
+    wrap.className = 'fu-wrap';
+    wrap.onclick = (e) => e.stopPropagation();
+    const lbl = document.createElement('span');
+    const inp = document.createElement('input');
+    inp.type = 'date';
+    inp.value = entry.followUp || '';
+    inp.title = 'Follow-up date: on this day the case is flagged, until its status is Completed';
+    inp.setAttribute('aria-label', 'Follow-up date');
+    function paint(){
+      const due = isFollowUpDue(entry);
+      wrap.classList.toggle('due', due);
+      lbl.textContent = due ? 'Follow up now' : 'Follow up';
+      if(onDueChange) onDueChange(due);
+    }
+    inp.onkeydown = (e) => e.stopPropagation();
+    inp.onchange = async () => {
+      const v = inp.value;
+      if(v === (entry.followUp || '')) return;
+      if(await setDocTracking(entry.id, 'trackFollowUp', 'followUp', v)){ entry.followUp = v; paint(); renderStatusFilter(); }
+      else alert("Couldn't save that date — nothing was changed.");
+    };
+    wrap._paint = paint;
+    wrap.appendChild(lbl); wrap.appendChild(inp);
+    paint();
+    return wrap;
+  }
+  function dueBadge(){ const b = document.createElement('span'); b.className = 'fu-due-badge'; b.textContent = 'Follow up'; return b; }
 
   function buildGridCard(entry){
     const card = document.createElement('div');
@@ -3977,6 +4259,11 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     main.querySelector('.quote-card-sub').textContent = entry.client || '';
     main.querySelector('.quote-card-meta span').textContent = entry.date || '';
     main.querySelector('.quote-card-meta .amt').textContent = entry.total || '';
+    if(entry.balance && !showingTrash){
+      const bal = document.createElement('div'); bal.className = 'quote-card-balance';
+      bal.textContent = 'Balance due ' + entry.balance;
+      main.querySelector('.quote-card-meta').after(bal);
+    }
     main.querySelector('.quote-card-updated').textContent = showingTrash
       ? ('Deleted ' + timeAgo(entry.deletedAt).replace(/^Updated /, ''))
       : timeAgo(entry.updatedAt);
@@ -3988,6 +4275,15 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       const statusWrap = document.createElement('div');
       statusWrap.className = 'quote-card-status';
       statusWrap.appendChild(buildStatusInput(entry));
+      const titleEl = main.querySelector('.quote-card-title');
+      let badge = null;
+      const setBadge = due => {
+        if(due && !badge){ badge = dueBadge(); titleEl.appendChild(badge); }
+        else if(!due && badge){ badge.remove(); badge = null; }
+      };
+      const fu = buildFollowUpInput(entry, setBadge);
+      entry._refreshDue = () => fu._paint();
+      statusWrap.appendChild(fu);
       card.appendChild(statusWrap);
     }
 
@@ -4033,6 +4329,10 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     const amtEl = document.createElement('span');
     amtEl.className = 'quote-row-amt';
     amtEl.textContent = entry.total || '';
+    if(entry.balance && !showingTrash){
+      const bal = document.createElement('span'); bal.className = 'quote-row-bal';
+      bal.textContent = 'Bal. ' + entry.balance; amtEl.appendChild(bal);
+    }
     const updEl = document.createElement('span');
     updEl.className = 'quote-row-updated col-updated';
     updEl.textContent = showingTrash ? ('Deleted ' + timeAgo(entry.deletedAt).replace(/^Updated /, '')) : timeAgo(entry.updatedAt);
@@ -4044,7 +4344,17 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     const statusCell = document.createElement('span');
     statusCell.className = 'status-cell';
     // Trash rows keep the column so the grid stays aligned, but no editable control
-    if(!showingTrash) statusCell.appendChild(buildStatusInput(entry));
+    if(!showingTrash){
+      statusCell.appendChild(buildStatusInput(entry));
+      let badge = null;
+      const setBadge = due => {
+        if(due && !badge){ badge = dueBadge(); clientEl.appendChild(badge); }
+        else if(!due && badge){ badge.remove(); badge = null; }
+      };
+      const fu = buildFollowUpInput(entry, setBadge);
+      entry._refreshDue = () => fu._paint();
+      statusCell.appendChild(fu);
+    }
     row.appendChild(statusCell);
 
     const actions = document.createElement('span');
@@ -4334,6 +4644,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     items = [];
     docType = 'quotation';
     originalQuoteNo = '';
+    adjust = { discount:'', sst:'', deposit:'' };
+    syncAdjustInputs();
   }
 
   async function newQuotation(){
@@ -4422,14 +4734,16 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     let client = '';
     if(state.fields && state.fields.billName) client = state.fields.billName.split('\n')[0].trim();
     if(!client || client === 'Client Name') client = 'No client name yet';
-    let total = '';
+    let total = '', balance = '';
     try{
-      let grand = 0;
-      (state.items||[]).forEach(it => { grand += parseNum(it.total); });
+      const t = computeTotalsFor(state.items, state.adjust, state.docType);
       const sym = state.currency !== undefined ? state.currency : 'RM';
-      total = (sym ? sym+' ' : '') + grand.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+      const f = n => (sym ? sym+' ' : '') + n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+      total = f(t.grand);
+      if(t.deposit) balance = f(t.balance);
     }catch(e){ /* ignore */ }
-    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: (state.tracking && state.tracking.trackResult) || '', total: (state.docType === 'proposal' ? '' : total), updatedAt: Date.now() };
+    const tr = state.tracking || {};
+    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, updatedAt: Date.now() };
   }
 
   async function deleteDoc(id, label){
@@ -4484,6 +4798,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       docType: docType,
       tracking: tracking,
       originalQuoteNo: originalQuoteNo,
+      adjust: Object.assign({}, adjust),
       currency: document.getElementById('currencySelect').value,
       logo: (logoBox.querySelector('img')||{}).src || null,
       layout: layout,
@@ -4507,6 +4822,9 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     syncDocDatePrint();
     docType = normDocType(state.docType);
     originalQuoteNo = state.originalQuoteNo || '';
+    adjust = Object.assign({ discount:'', sst:'', deposit:'' }, state.adjust || {});
+    syncAdjustInputs();
+    document.body.classList.toggle('invoice-mode', docType === 'invoice');
     if(state.currency !== undefined) document.getElementById('currencySelect').value = state.currency;
     if(state.logo){
       logoBox.innerHTML = '';
@@ -4600,7 +4918,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     if(!currentDocId || !saveTimer) return;
     clearTimeout(saveTimer);
     saveTimer = null;
-    performSave();
+    return performSave();
   }
   // Safety net so nothing typed gets lost if the tab is closed/switched right after typing —
   // same idea as Google Docs saving immediately when you navigate away.
@@ -4635,6 +4953,103 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   document.getElementById('docDate').addEventListener('input', function(){ syncDocDatePrint(); scheduleSave(); commitHistory(this._before); this._before = snapshotNow(); });
   document.getElementById('docDate').addEventListener('change', syncDocDatePrint);
 
+
+  // ---------------- Saved items library ----------------
+  // Lines Mike uses often (description + qty + price), kept in this browser for every quotation.
+  const LIB_KEY = 'qb_library';
+  let libCache = [];
+  async function loadLibrary(){
+    try{ const r = await storageAdapter.get(LIB_KEY, false); const v = (r && r.value) ? JSON.parse(r.value) : []; return Array.isArray(v) ? v : []; }
+    catch(e){ return []; }
+  }
+  async function saveLibrary(list){
+    try{ await storageAdapter.set(LIB_KEY, JSON.stringify(list), false); return true; }
+    catch(e){ alert("Couldn't save to the library just now."); return false; }
+  }
+  function itemPlainLines(it){
+    return (it.descriptions || []).map(b => htmlToPlainText(b.html || '')).join('\n')
+      .split('\n').map(t => t.trim()).filter(Boolean);
+  }
+  function libEntryFromItem(it){
+    const lines = itemPlainLines(it);
+    return { id: uid('lib'), title: lines[0] || 'Untitled item', preview: lines.slice(1, 4).join(' · '),
+      descriptions: (it.descriptions || []).map(b => ({ html: b.html || '', height: b.height })),
+      qty: String(it.qty || '1'), price: String(it.price || ''), savedAt: Date.now() };
+  }
+  function libSignature(x){ return (x.title || '') + '|' + String(x.price || '').trim(); }
+  function isUntouchedDefault(it){
+    return it.photos.length === 0 && !String(it.price || '').trim() && (it.descriptions || []).length === 1 &&
+      (it.descriptions[0].html === DEFAULT_DESC_HTML || !htmlToPlainText(it.descriptions[0].html || '').trim());
+  }
+  function insertLibItem(e){
+    const before = snapshotNow();
+    const it = newItem();
+    it.descriptions = (e.descriptions && e.descriptions.length ? e.descriptions : [{ html: '' }]).map(b => {
+      const nb = newDescBlock(b.html || ''); if(b.height) nb.height = b.height; return nb;
+    });
+    it.qty = e.qty || '1'; it.price = e.price || '';
+    // A brand-new quotation's untouched sample line is replaced rather than kept.
+    if(items.length === 1 && isUntouchedDefault(items[0])) items = [it]; else items.push(it);
+    renderItems();
+    commitHistory(before);
+    scheduleSave();
+  }
+  function libRow(title, meta, buttons){
+    const row = document.createElement('div'); row.className = 'lib-row';
+    const txt = document.createElement('div'); txt.className = 'lib-txt';
+    const t = document.createElement('div'); t.className = 'lib-title'; t.textContent = title;
+    const m = document.createElement('div'); m.className = 'lib-meta'; m.textContent = meta;
+    txt.appendChild(t); if(meta) txt.appendChild(m);
+    row.appendChild(txt);
+    buttons.forEach(b => row.appendChild(b));
+    return row;
+  }
+  function libBtn(label, cls, fn){ const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; return b; }
+  function renderLibrary(){
+    const q = document.getElementById('libSearch').value.trim().toLowerCase();
+    const listEl = document.getElementById('libList'); listEl.innerHTML = '';
+    const shown = libCache.filter(e => !q || ((e.title || '') + ' ' + (e.preview || '') + ' ' + (e.price || '')).toLowerCase().includes(q))
+      .sort((a, b) => String(a.title).localeCompare(String(b.title), undefined, { sensitivity:'base', numeric:true }));
+    if(!shown.length){
+      const d = document.createElement('div'); d.className = 'lib-empty';
+      d.textContent = libCache.length ? 'No saved item matches that search.' : 'Nothing saved yet. Use "Save" on a line below to keep it for next time.';
+      listEl.appendChild(d);
+    }
+    shown.forEach(e => {
+      const meta = [e.price ? ('Price ' + e.price) : '', e.qty && e.qty !== '1' ? ('Qty ' + e.qty) : '', e.preview || ''].filter(Boolean).join(' · ');
+      const ins = libBtn('Insert', 'btn-primary', () => { insertLibItem(e); ins.textContent = 'Added ✓'; setTimeout(() => { ins.textContent = 'Insert'; }, 1400); renderLibrary(); });
+      const del = libBtn('✕', 'btn-ghost', async () => {
+        if(!confirm('Remove "' + e.title + '" from saved items?')) return;
+        libCache = libCache.filter(x => x.id !== e.id); await saveLibrary(libCache); renderLibrary();
+      });
+      del.title = 'Remove from saved items';
+      listEl.appendChild(libRow(e.title, meta, [ins, del]));
+    });
+    const fromEl = document.getElementById('libFromDoc'); fromEl.innerHTML = '';
+    const sigs = new Set(libCache.map(libSignature));
+    const lines = items.filter(it => itemPlainLines(it).length);
+    if(!lines.length){ const d = document.createElement('div'); d.className = 'lib-empty'; d.textContent = 'This quotation has no lines with text yet.'; fromEl.appendChild(d); }
+    lines.forEach(it => {
+      const entry = libEntryFromItem(it);
+      const done = sigs.has(libSignature(entry));
+      const b = libBtn(done ? 'Saved ✓' : 'Save', done ? 'btn-ghost' : 'btn-primary', async () => {
+        libCache.push(entry);
+        if(await saveLibrary(libCache)) renderLibrary();
+      });
+      b.disabled = done;
+      fromEl.appendChild(libRow(entry.title, [entry.price ? ('Price ' + entry.price) : '', entry.preview].filter(Boolean).join(' · '), [b]));
+    });
+  }
+  async function openLibrary(){
+    libCache = await loadLibrary();
+    document.getElementById('libSearch').value = '';
+    renderLibrary();
+    document.getElementById('libOverlay').classList.add('open');
+  }
+  document.getElementById('openLibBtn').addEventListener('click', openLibrary);
+  document.getElementById('libClose').addEventListener('click', () => document.getElementById('libOverlay').classList.remove('open'));
+  document.getElementById('libOverlay').addEventListener('click', (e) => { if(e.target.id === 'libOverlay') e.target.classList.remove('open'); });
+  document.getElementById('libSearch').addEventListener('input', renderLibrary);
 
   // ---------------- Import from AI ----------------
   // An AI bot writes a small JSON description of a quotation; this turns it into a normal saved
