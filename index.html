@@ -168,7 +168,7 @@
      typed update is never scrolled out of view mid-edit. Positioned relative to its own
      wrapper (.quote-card-status / .status-cell below) so it overlays neighbouring controls
      instead of pushing them around. */
-  .status-input:focus{
+  input.status-input:focus{
     position:absolute; top:50%; left:0; transform:translateY(-50%);
     z-index:30; width:auto; min-width:130px; max-width:min(340px, 92vw);
     outline:2px solid var(--amber); outline-offset:1px; cursor:text; text-align:left;
@@ -183,7 +183,22 @@
   .status-input.st-cancelled{ background:#f0f0f1; border-color:#d8d9db; color:#6b6f75; } /* legacy value, dropped from the suggestion list but still colour-coded if an old quotation has it stored */
   .status-input.st-stillcomparing{ background:#f2eefc; border-color:#d9c9f0; color:#6a3fa0; }
   .status-input.st-noresponseafterquote{ background:#f4efe8; border-color:#e0d2c0; color:#8a6b4a; }
+  .status-input.st-depositpaid{ background:#e8f0fb; border-color:#bccfea; color:#2b5285; }
+  .status-input.st-other{ background:#f2eefc; border-color:#d9c9f0; color:#6a3fa0; }
   .status-input.st-saving{ opacity:.55; }
+  /* Status dropdown on the list: Pending / Deposit paid / Completed / Others (typed). */
+  select.status-input{
+    cursor:pointer; -webkit-appearance:none; appearance:none; text-align:center; text-align-last:center;
+    padding-right:22px;
+    background-image:linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size:4px 4px; background-repeat:no-repeat;
+  }
+  select.status-input:focus{ outline:2px solid var(--amber); outline-offset:1px; }
+  /* The colour classes use the background shorthand, which drops the arrow; put it back. */
+  select.status-input[class*="st-"]{
+    background-image:linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:calc(100% - 13px) 52%, calc(100% - 9px) 52%; background-size:4px 4px; background-repeat:no-repeat;
+  }
   .quote-card-status{ margin-top:8px; position:relative; }
   .quote-card-status .status-input{ max-width:none; }
   .quote-card-status .status-input:focus{ max-width:min(340px, 92vw); }
@@ -797,6 +812,7 @@
         <label>Result<input type="text" id="trackResult" list="trackResultOptions" placeholder="Pending"></label>
         <datalist id="trackResultOptions">
           <option value="Pending"></option>
+          <option value="Deposit paid"></option>
           <option value="Follow up"></option>
           <option value="Still comparing"></option>
           <option value="No response after quote"></option>
@@ -3878,7 +3894,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // colour and show as plain/uncoded the next time the list renders.
   function statusClass(v){
     const k = String(v || '').trim().toLowerCase().replace(/\s+/g, '');
-    return ['pending','followup','completed','approved','rejected','cancelled','stillcomparing','noresponseafterquote'].indexOf(k) > -1 ? ('st-' + k) : '';
+    if(!k) return '';
+    return ['pending','depositpaid','followup','completed','approved','rejected','cancelled','stillcomparing','noresponseafterquote'].indexOf(k) > -1 ? ('st-' + k) : 'st-other';
   }
   // While the box is narrow (list/card default width) a typed sentence can scroll out of view;
   // grow the box to fit the current text once it's focused/edited, capped by the CSS max-width
@@ -3891,47 +3908,70 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // a fixed dropdown — Mike wants to key in a more detailed update ("Follow up 15/9, waiting on
   // client") straight from the list, not just pick one of five fixed words. Saves on blur/Enter,
   // same "commit when you leave the field" pattern as the editor's own Result box.
+  // Mike's list statuses: pick Pending / Deposit paid / Completed, or "Others" to type your own
+  // (e.g. "Follow up 15/9, waiting on client"). Any older typed value still shows, with its colour.
+  const LIST_STATUS_CHOICES = ['Pending', 'Deposit paid', 'Completed'];
   function buildStatusInput(entry){
-    ensureStatusDatalist();
-    const inp = document.createElement('input');
-    inp.type = 'text';
-    inp.setAttribute('list', STATUS_DATALIST_ID);
-    inp.placeholder = 'Status';
-    const baseTitle = 'Status — same field as "Result" inside the quotation, and what the tracker export reports. Type anything, or pick a suggestion.';
-    const current = String(entry.result || '').trim();
-    inp.value = current;
-    inp.title = current ? (current + ' — tap to edit') : baseTitle;
-    inp.className = 'status-input ' + statusClass(current);
-    inp.onclick = (e) => e.stopPropagation();   // the card/row underneath opens the document
-    inp.onfocus = () => autosizeStatusInput(inp);
-    inp.oninput = () => autosizeStatusInput(inp);
-    inp.onkeydown = (e) => {
-      e.stopPropagation();
-      if(e.key === 'Enter'){ e.preventDefault(); inp.blur(); }
-      else if(e.key === 'Escape'){ inp.value = current; inp.blur(); }
-    };
-    const commit = async (e) => {
-      e.stopPropagation();
-      inp.style.width = '';   // back to the compact pill width now that editing is done
-      const value = inp.value.trim();
-      if(value === String(entry.result || '').trim()) return;   // nothing actually changed
-      inp.disabled = true;
-      inp.classList.add('st-saving');
+    const wrap = document.createElement('div');
+    wrap.className = 'status-cell-inner';
+    wrap.style.cssText = 'position:relative;width:100%;';
+    wrap.onclick = (e) => e.stopPropagation();   // the card/row underneath opens the document
+    async function commit(value){
+      if(value === String(entry.result || '').trim()) return true;
       const saved = await setDocStatus(entry.id, value);
-      inp.disabled = false;
-      inp.classList.remove('st-saving');
-      if(saved){
-        entry.result = value;
-        inp.value = value;
-        inp.title = value ? (value + ' — tap to edit') : baseTitle;
-        inp.className = 'status-input ' + statusClass(value);
-      } else {
-        inp.value = String(entry.result || '');   // put it back rather than showing a value that didn't save
-        alert("Couldn't save that status — nothing was changed.");
+      if(saved) entry.result = value;
+      else alert("Couldn't save that status — nothing was changed.");
+      return saved;
+    }
+    function showSelect(){
+      wrap.innerHTML = '';
+      const cur = String(entry.result || '').trim();
+      const sel = document.createElement('select');
+      sel.className = 'status-input ' + statusClass(cur);
+      sel.title = cur ? (cur + ' — tap to change') : 'Status — same field as "Result" inside the quotation, and what the tracker export reports.';
+      sel.setAttribute('aria-label', 'Status');
+      const opts = [['', 'Status']].concat(LIST_STATUS_CHOICES.map(v => [v, v]));
+      if(cur && LIST_STATUS_CHOICES.indexOf(cur) < 0) opts.push([cur, cur]);
+      opts.push(['__other', 'Others (type your own)…']);
+      opts.forEach(([v, label]) => { const o = document.createElement('option'); o.value = v; o.textContent = label; sel.appendChild(o); });
+      sel.value = cur;
+      sel.onkeydown = (e) => e.stopPropagation();
+      sel.onchange = async () => {
+        if(sel.value === '__other'){ showInput(cur && LIST_STATUS_CHOICES.indexOf(cur) < 0 ? cur : ''); return; }
+        sel.disabled = true; sel.classList.add('st-saving');
+        await commit(sel.value);
+        showSelect();
+      };
+      wrap.appendChild(sel);
+    }
+    function showInput(start){
+      wrap.innerHTML = '';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'status-input';
+      inp.placeholder = 'Type a status';
+      inp.value = start;
+      inp.setAttribute('aria-label', 'Type a status');
+      let done = false;
+      async function finish(save){
+        if(done) return; done = true;
+        inp.style.width = '';
+        if(save){ inp.disabled = true; inp.classList.add('st-saving'); await commit(inp.value.trim()); }
+        showSelect();
       }
-    };
-    inp.onblur = commit;   // commit on leaving the field (Enter above just forces a blur)
-    return inp;
+      inp.oninput = () => autosizeStatusInput(inp);
+      inp.onkeydown = (e) => {
+        e.stopPropagation();
+        if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
+        else if(e.key === 'Escape'){ finish(false); }
+      };
+      inp.onblur = () => finish(true);
+      wrap.appendChild(inp);
+      inp.focus();
+      autosizeStatusInput(inp);
+    }
+    showSelect();
+    return wrap;
   }
   // Writes to the document itself (the source of truth, and what the tracker export reads), then
   // updates the index copy the list renders from. Deliberately does NOT bump updatedAt: under the
