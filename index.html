@@ -409,6 +409,21 @@
     background:rgba(20,20,20,.75); color:#fff; font-size:15px; line-height:26px; text-align:center;
     padding:0; z-index:5;
   }
+  /* Move a photo: grip (drag) + up/down buttons, top-left of every photo */
+  .photo-move-bar{ position:absolute; top:3px; left:3px; z-index:6; display:flex; gap:3px; align-items:center; }
+  .photo-move-bar .photo-grip, .photo-move-bar .photo-step{
+    background:rgba(20,20,20,.75); color:#fff; border-radius:3px; font-size:12px; line-height:1;
+    min-height:30px; display:inline-flex; align-items:center; justify-content:center;
+    user-select:none; -webkit-user-select:none;
+  }
+  .photo-move-bar .photo-grip{ padding:0 10px; cursor:grab; touch-action:none; font-weight:600; }
+  .photo-move-bar .photo-grip:hover, .photo-move-bar .photo-step:hover:not(:disabled){ background:rgba(224,138,44,.95); color:#1a1a1a; }
+  .photo-move-bar .photo-step{ width:30px; padding:0; border:0; cursor:pointer; }
+  .photo-move-bar .photo-step:disabled{ opacity:.35; cursor:default; }
+  .photo-thumb.photo-drag-src{ opacity:.45; }
+  .photo-thumb.photo-drop-before{ box-shadow:0 -6px 0 0 var(--amber); }
+  .photo-thumb.photo-drop-after{ box-shadow:0 6px 0 0 var(--amber); }
+  .photo-cell.photo-cell-drop{ box-shadow: inset 0 0 0 3px var(--amber); }
   .photo-thumb .annot-badge{
     position:absolute; top:3px; left:3px; background:var(--amber); color:#1a1a1a;
     font-size:9px; font-weight:800; padding:2px 5px; border-radius:2px; z-index:5;
@@ -1437,6 +1452,128 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     scheduleSave();
   }
 
+  // ---------------- Photo reordering (drag a photo, or use the ▲ ▼ buttons) ----------------
+  // A photo can move within its line, or to another line (its saved image is keyed by photo id,
+  // not by line, so nothing else needs to change). One undo step each, autosave triggered.
+  function movePhotoTo(srcItem, photoId, tgtItem, gapIndex){
+    const si = srcItem.photos.findIndex(p => p.id === photoId);
+    if(si < 0) return false;
+    let ti = Math.max(0, Math.min(tgtItem.photos.length, gapIndex));
+    if(tgtItem === srcItem){
+      if(ti === si || ti === si + 1) return false;   // dropped where it already sits
+      if(ti > si) ti--;
+    }
+    const before = snapshotNow();
+    const [ph] = srcItem.photos.splice(si, 1);
+    tgtItem.photos.splice(ti, 0, ph);
+    renderItems();
+    commitHistory(before);
+    scheduleSave();
+    return true;
+  }
+  // ▲ ▼ : one step within the line; past the first/last photo it hops to the neighbouring line.
+  function stepPhoto(item, photo, dir){
+    const i = item.photos.findIndex(p => p.id === photo.id);
+    const li = items.indexOf(item);
+    if(i < 0 || li < 0) return;
+    if(dir < 0){
+      if(i > 0) movePhotoTo(item, photo.id, item, i - 1);
+      else if(li > 0) movePhotoTo(item, photo.id, items[li - 1], items[li - 1].photos.length);
+    }else{
+      if(i < item.photos.length - 1) movePhotoTo(item, photo.id, item, i + 2);
+      else if(li < items.length - 1) movePhotoTo(item, photo.id, items[li + 1], 0);
+    }
+  }
+  function clearPhotoDropMarkers(){
+    itemsGrid.querySelectorAll('.photo-drop-before, .photo-drop-after, .photo-drag-src, .photo-cell-drop').forEach(el => {
+      el.classList.remove('photo-drop-before', 'photo-drop-after', 'photo-drag-src', 'photo-cell-drop');
+    });
+  }
+  function setupPhotoDrag(grip, item, photo){
+    let dragging = false, lastY = 0, rafId = null, target = null; // target = {item, gap}
+    function photoCells(){ return items.map((_, i) => itemsGrid.children[i * ROW_CELL_COUNT]); }
+    function locate(x, y){
+      const cells = photoCells();
+      let best = -1, bestDist = Infinity;
+      cells.forEach((c, i) => {
+        if(!c) return;
+        const r = c.getBoundingClientRect();
+        const d = y < r.top ? r.top - y : (y > r.bottom ? y - r.bottom : 0);
+        if(d < bestDist){ bestDist = d; best = i; }
+      });
+      if(best < 0) return null;
+      const tItem = items[best];
+      const thumbs = Array.prototype.slice.call(cells[best].querySelectorAll('.photo-thumb'));
+      let gap = thumbs.length;
+      for(let k = 0; k < thumbs.length; k++){
+        const r = thumbs[k].getBoundingClientRect();
+        if(y < r.top + r.height / 2){ gap = k; break; }
+      }
+      return { item: tItem, gap: gap, cell: cells[best], thumbs: thumbs };
+    }
+    function paint(){
+      itemsGrid.querySelectorAll('.photo-drop-before, .photo-drop-after, .photo-cell-drop').forEach(el => el.classList.remove('photo-drop-before', 'photo-drop-after', 'photo-cell-drop'));
+      if(!target) return;
+      const si = item.photos.findIndex(p => p.id === photo.id);
+      if(target.item === item && (target.gap === si || target.gap === si + 1)) return; // no-op: no marker
+      if(!target.thumbs.length) target.cell.classList.add('photo-cell-drop');
+      else if(target.gap < target.thumbs.length) target.thumbs[target.gap].classList.add('photo-drop-before');
+      else target.thumbs[target.thumbs.length - 1].classList.add('photo-drop-after');
+    }
+    function autoScroll(){
+      if(!dragging){ rafId = null; return; }
+      const margin = 90;
+      if(lastY < margin) window.scrollBy(0, -Math.ceil((margin - lastY) / 5));
+      else if(lastY > window.innerHeight - margin) window.scrollBy(0, Math.ceil((lastY - (window.innerHeight - margin)) / 5));
+      rafId = requestAnimationFrame(autoScroll);
+    }
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      dragging = true; lastY = e.clientY; target = null;
+      try{ grip.setPointerCapture(e.pointerId); }catch(err){ /* still works via move events */ }
+      document.body.classList.add('row-dragging');
+      const thumb = grip.closest('.photo-thumb'); if(thumb) thumb.classList.add('photo-drag-src');
+      if(rafId === null) rafId = requestAnimationFrame(autoScroll);
+    });
+    grip.addEventListener('pointermove', (e) => {
+      if(!dragging) return;
+      lastY = e.clientY;
+      target = locate(e.clientX, e.clientY);
+      paint();
+    });
+    function finish(commit){
+      if(!dragging) return;
+      dragging = false;
+      if(rafId !== null){ cancelAnimationFrame(rafId); rafId = null; }
+      document.body.classList.remove('row-dragging');
+      const t = target; target = null;
+      clearPhotoDropMarkers();
+      if(commit && t) movePhotoTo(item, photo.id, t.item, t.gap);
+    }
+    grip.addEventListener('pointerup', () => finish(true));
+    grip.addEventListener('pointercancel', () => finish(false));
+  }
+  function makePhotoMoveBar(item, photo){
+    const bar = document.createElement('div');
+    bar.className = 'photo-move-bar no-print';
+    const grip = document.createElement('div');
+    grip.className = 'photo-grip';
+    grip.textContent = '⇅ Move';
+    grip.title = 'Drag up or down to reorder this photo (can also drop it into another line)';
+    setupPhotoDrag(grip, item, photo);
+    const up = document.createElement('button');
+    up.type = 'button'; up.className = 'photo-step'; up.textContent = '▲'; up.title = 'Move photo up';
+    const down = document.createElement('button');
+    down.type = 'button'; down.className = 'photo-step'; down.textContent = '▼'; down.title = 'Move photo down';
+    const i = item.photos.indexOf(photo), li = items.indexOf(item);
+    up.disabled = (i === 0 && li === 0);
+    down.disabled = (i === item.photos.length - 1 && li === items.length - 1);
+    up.onclick = (e) => { e.stopPropagation(); stepPhoto(item, photo, -1); };
+    down.onclick = (e) => { e.stopPropagation(); stepPhoto(item, photo, 1); };
+    bar.appendChild(grip); bar.appendChild(up); bar.appendChild(down);
+    return bar;
+  }
+
   function makeRowDragHandle(item){
     const h = document.createElement('div');
     h.className = 'row-drag-handle no-print';
@@ -1552,7 +1689,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
         applyImgTransform(img, photo);
         inner.appendChild(img);
         thumb.appendChild(inner);
-
+        thumb.appendChild(makePhotoMoveBar(item, photo));
 
         const rm = document.createElement('button');
         rm.className = 'rm-photo no-print';
