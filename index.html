@@ -766,6 +766,74 @@
   .pdf-render .terms-section{ font-size:12.5px !important; }
   .pdf-render .head-cell{ font-size:10.5px !important; }
 
+  /* ---------- Main tabs: Quotations | Cases ---------- */
+  body.view-editor .tabs-only{ display:none !important; }
+  body:not(.view-cases) .cases-only{ display:none !important; }
+  body.view-cases .list-only{ display:none !important; }
+  .main-tabs{ max-width:1080px; margin:0 auto; padding:18px 16px 0; display:flex; gap:6px; }
+  .main-tab{ background:#2b3038; color:#c7cbd1; padding:8px 18px; font-size:13px; border-radius:999px; }
+  .main-tab:hover{ background:#383f49; }
+  .main-tab.active{ background:var(--amber); color:#1a1a1a; }
+  .main-tabs + .list-wrap{ padding-top:20px; }
+
+  /* ---------- Cases tab (read-only view of the Case Tracker sheet) ---------- */
+  .cases-wrap{ max-width:1080px; margin:0 auto; padding:20px 16px 60px; }
+  .cs-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .cs-head h1{ color:#f4f1ea; font-size:22px; margin:0; }
+  .cs-head-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .cs-sub{ color:#9aa0a8; font-size:13px; margin:4px 0 0; }
+  .cs-state{ font-size:12px; color:#9aa0a8; margin-top:8px; }
+  .cs-state.ok{ color:#8fcf9f; }
+  .cs-state.warn{ color:#f0c58a; }
+  .cs-state.bad{ color:#f0b3a6; }
+  .cs-setup{ background:#2b3038; border:1px solid #454c56; border-radius:6px; padding:14px; margin-top:14px; color:#e7e5df; font-size:13px; }
+  .cs-setup p{ margin:0 0 10px; color:#c7cbd1; line-height:1.45; }
+  .cs-setup-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .cs-setup input{ flex:1; min-width:220px; background:#1e2229; color:#e7e5df; border:1px solid #454c56; border-radius:3px; padding:9px 10px; font-size:13px; font-family:inherit; }
+  .cs-setup .cs-setup-msg{ margin-top:8px; font-size:12px; color:#f0b3a6; min-height:1em; }
+  .cs-stats{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-top:16px; }
+  .cs-stat{ background:#2b3038; border-radius:6px; padding:11px 13px; border-left:3px solid #888; }
+  .cs-stat .lbl{ color:#9aa0a8; font-size:11.5px; font-weight:600; }
+  .cs-stat .val{ color:#f4f1ea; font-size:17px; font-weight:800; margin-top:3px; white-space:nowrap; }
+  .cs-stat.rev{ border-left-color:#5b8def; } .cs-stat.col{ border-left-color:#3fae68; }
+  .cs-stat.bal{ border-left-color:#e8793a; } .cs-stat.wrk{ border-left-color:#9a6be0; }
+  @media (max-width:720px){ .cs-stats{ grid-template-columns:1fr 1fr; } .cs-stat .val{ font-size:15.5px; } }
+  .cs-tools{ margin-top:14px; }
+  .cs-search{ width:100%; background:#2b3038; color:#e7e5df; border:1px solid #454c56; border-radius:3px; padding:9px 11px; font-size:13.5px; font-family:inherit; }
+  .cs-search::placeholder{ color:#8a9099; }
+  .cs-empty{ color:#9aa0a8; font-size:14px; text-align:center; padding:50px 20px; border:1.5px dashed #3a4048; border-radius:6px; margin-top:16px; }
+  .cs-month{ margin-top:18px; }
+  .cs-month-head{
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+    background:#171a1f; color:#f4f1ea; border:1px solid #33393f; border-radius:6px; padding:10px 12px; text-align:left;
+  }
+  .cs-month-head .t{ font-size:14px; font-weight:800; }
+  .cs-month-head .t .n{ color:#9aa0a8; font-weight:600; font-size:12px; margin-left:4px; }
+  .cs-month-head .sums{ display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px; font-weight:600; }
+  .cs-month-head .sums .r{ color:#8fb0f5; } .cs-month-head .sums .c{ color:#8fcf9f; } .cs-month-head .sums .b{ color:#f0b08a; }
+  .cs-list{ display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+  .cs-card{ background:#fff; border-radius:6px; padding:13px 14px; box-shadow:0 6px 20px rgba(0,0,0,.25); color:var(--ink); }
+  .cs-top{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .cs-name{ font-weight:800; font-size:15px; }
+  .cs-badge{ font-size:10px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; padding:3px 8px; border-radius:999px; }
+  .cs-badge.pending{ background:#fef3c7; color:#92400e; }
+  .cs-badge.in-progress{ background:#dbeafe; color:#1e40af; }
+  .cs-badge.completed{ background:#dcfce7; color:#166534; }
+  .cs-paidtag{ font-size:10px; font-weight:800; text-transform:uppercase; padding:3px 8px; border-radius:999px; background:#16a34a; color:#fff; }
+  .cs-meta{ display:flex; gap:4px 14px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-soft); margin-top:6px; }
+  .cs-meta b{ color:var(--ink); font-weight:700; }
+  .cs-money{ display:flex; gap:4px 16px; flex-wrap:wrap; font-size:13px; margin-top:8px; }
+  .cs-money .tot{ font-weight:800; }
+  .cs-money .dep{ color:#16803c; }
+  .cs-money .bal.unpaid{ color:#c2560c; font-weight:700; }
+  .cs-money .bal.paid{ color:#16803c; }
+  .cs-more{ margin-top:8px; background:#eef0f2; color:var(--ink); padding:5px 10px; font-size:11.5px; }
+  .cs-more:hover{ background:#e2e5e8; }
+  .cs-det{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px 14px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:12.5px; }
+  .cs-det .lbl{ display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:#8a9099; font-weight:700; }
+  .cs-det .full{ grid-column:1 / -1; white-space:pre-wrap; word-break:break-word; }
+  @media (max-width:560px){ .cs-det{ grid-template-columns:1fr 1fr; } }
+
 </style>
 </head>
 <body class="view-list">
@@ -788,6 +856,11 @@
     <button class="btn-primary editor-only" id="printBtn" title="Opens your browser's print dialog — choose Save as PDF as the destination">Save as PDF</button>
     <button class="btn-ghost" id="deviceModeBtn" title="Switch between the phone layout and a full laptop-style layout">📱 Phone view</button>
     <button class="btn-primary list-only" id="newQuotationBtn">+ New Quotation</button>
+  </div>
+
+  <div class="main-tabs tabs-only no-print" role="tablist" aria-label="Sections">
+    <button class="main-tab active" id="tabQuotesBtn" role="tab" aria-selected="true">📄 Quotations</button>
+    <button class="main-tab" id="tabCasesBtn" role="tab" aria-selected="false">📋 Cases</button>
   </div>
 
   <div class="list-wrap list-only" id="listView">
@@ -830,6 +903,43 @@
     </div>
     <div class="list-empty" id="listEmpty" style="display:none">No quotations yet — click "+ New Quotation" above to start your first one.</div>
     <div class="quote-list" id="quoteList"></div>
+  </div>
+
+  <div class="cases-wrap cases-only no-print" id="casesView">
+    <div class="cs-head">
+      <h1>Cases</h1>
+      <div class="cs-head-actions">
+        <button class="btn-ghost" id="csRefreshBtn" title="Load the latest cases from your Case Tracker">↻ Refresh</button>
+        <button class="btn-ghost" id="csLinkBtn" title="Set or change the Case Tracker link">⚙ Tracker link</button>
+      </div>
+    </div>
+    <p class="cs-sub">Read only, from your Case Tracker sheet. Add or change cases in the Case Tracker.</p>
+    <div class="cs-state" id="csState"></div>
+    <div class="cs-setup" id="csSetup" style="display:none">
+      <p>Paste your Case Tracker's Google Script link (it starts with https://script.google.com/ and ends with /exec). It's kept in this browser only, not in the website's code.</p>
+      <div class="cs-setup-row">
+        <input type="url" id="csUrlInput" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+        <button class="btn-primary" id="csUrlSaveBtn">Save link</button>
+        <button class="btn-ghost" id="csUrlCancelBtn">Cancel</button>
+      </div>
+      <div class="cs-setup-row" style="margin-top:8px">
+        <button class="btn-danger" id="csUrlClearBtn">Remove link from this browser</button>
+      </div>
+      <div class="cs-setup-msg" id="csSetupMsg"></div>
+    </div>
+    <div id="csBody">
+      <div class="cs-stats">
+        <div class="cs-stat rev"><div class="lbl">Total revenue</div><div class="val" id="csTotal">RM 0.00</div></div>
+        <div class="cs-stat col"><div class="lbl">Collected</div><div class="val" id="csCollected">RM 0.00</div></div>
+        <div class="cs-stat bal"><div class="lbl">Balance due</div><div class="val" id="csBalance">RM 0.00</div></div>
+        <div class="cs-stat wrk"><div class="lbl">Paid to workers</div><div class="val" id="csWorker">RM 0.00</div></div>
+      </div>
+      <div class="cs-tools">
+        <input type="search" class="cs-search" id="csSearch" placeholder="Search customer, address, phone, worker…" autocomplete="off">
+        <div class="status-filter" id="csFilter" role="group" aria-label="Filter cases"></div>
+      </div>
+      <div id="csList"></div>
+    </div>
   </div>
 
   <div class="paper-wrap editor-only" id="editorView">
@@ -4033,7 +4143,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   async function showListView(){
     const pending = flushSave(); // must run before nulling currentDocId below, or a still-pending debounced
     // save (e.g. a photo added seconds ago) gets silently cancelled instead of completing
-    document.body.classList.remove('view-editor');
+    document.body.classList.remove('view-editor', 'view-cases');
     document.body.classList.add('view-list');
     currentDocId = null;
     // Wait for that save, so a quotation made a moment ago is already on the list.
@@ -4041,7 +4151,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     renderList();
   }
   function showEditorView(){
-    document.body.classList.remove('view-list');
+    document.body.classList.remove('view-list', 'view-cases');
     document.body.classList.add('view-editor');
   }
 
@@ -5389,6 +5499,322 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   }
   boot();
 
+})();
+</script>
+<script>
+/* ---------------- Cases tab ----------------
+   Read-only view of the RENOHAUS Case Tracker (Google Sheet via its Apps Script web app).
+   Only ever sends a GET request; it never writes to the sheet.
+   The tracker link is kept in this browser (localStorage), not in this file, because this
+   site's code is public and the link opens the customer list. */
+(function(){
+  const LS_URL = 'qb_trackerUrl';
+  const LS_CACHE = 'qb_casesCache';
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const FILTERS = [['all','All'],['pending','Pending'],['in-progress','In progress'],['completed','Completed'],['unpaid','Balance unpaid']];
+
+  let cases = [];
+  let loadedAt = 0;        // when `cases` was fetched from the tracker
+  let liveThisVisit = false;
+  let loading = false;
+  let filter = 'all';
+  const expanded = {};
+  const collapsedMonths = {};
+
+  const $ = (id) => document.getElementById(id);
+
+  function lsGet(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }
+  function lsSet(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } }
+  function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+  function cleanUrl(u){
+    u = String(u || '').trim();
+    const q = u.indexOf('?'); if(q > -1) u = u.slice(0, q);
+    return u.replace(/\/+$/, '');
+  }
+  function validUrl(u){
+    return /^https:\/\/script\.google\.com\/(macros|a\/macros\/[^\/?#]+)\/s\/[A-Za-z0-9_-]+\/exec$/.test(u);
+  }
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function num(v){ const n = parseFloat(String(v == null ? '' : v).replace(/,/g,'')); return isNaN(n) ? 0 : n; }
+  function rm(v){ return 'RM ' + num(v).toLocaleString('en-MY', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+  function isDeleted(c){ return String(c.deleted).toUpperCase() === 'TRUE'; }
+  function isPaid(c){ return String(c.balancePaid).toUpperCase() === 'TRUE'; }
+  function statusOf(c){
+    if(c.completionDate) return 'completed';
+    if(c.dateOfWork) return 'in-progress';
+    return 'pending';
+  }
+  const STATUS_LABEL = { 'pending':'Pending', 'in-progress':'In progress', 'completed':'Completed' };
+
+  // Any date the sheet sends -> YYYY-MM-DD (same rule as the Case Tracker)
+  function ymd(v){
+    if(!v) return '';
+    const s = String(v);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const d = new Date(s);
+    if(isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function pretty(v){ const s = ymd(v); if(!s) return ''; const p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function stamp(ts){
+    const d = new Date(ts);
+    return pretty(ymd(d)) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+
+  // Month group: deposit paid date, else date of work, else case date (same as the Case Tracker)
+  function monthOf(c){
+    const s = ymd(c.depositPaidDate) || ymd(c.dateOfWork) || ymd(c.date);
+    if(!s) return { key:'0000-none', label:'No date yet' };
+    const p = s.split('-');
+    return { key: p[0] + '-' + p[1], label: MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0] };
+  }
+  function collected(c){ return num(c.depositAmount) + (isPaid(c) ? num(c.balanceAmount) : 0); }
+  function due(c){ return isPaid(c) ? 0 : num(c.balanceAmount); }
+  function sum(list, f){ return list.reduce((a, c) => a + f(c), 0); }
+
+  function loadCache(){
+    try{
+      const j = JSON.parse(lsGet(LS_CACHE) || 'null');
+      if(j && Array.isArray(j.data)){ cases = j.data; loadedAt = j.at || 0; }
+    }catch(e){ /* ignore a broken cache */ }
+  }
+
+  function setState(text, cls){
+    const el = $('csState');
+    el.textContent = text;
+    el.className = 'cs-state' + (cls ? ' ' + cls : '');
+  }
+
+  async function fetchCases(){
+    const url = lsGet(LS_URL);
+    if(!url || loading) return;
+    loading = true;
+    $('csRefreshBtn').disabled = true;
+    setState('Loading cases from your Case Tracker…');
+    const ctl = ('AbortController' in window) ? new AbortController() : null;
+    const timer = setTimeout(() => { if(ctl) ctl.abort(); }, 25000);
+    try{
+      const res = await fetch(url + '?t=' + Date.now(), { cache:'no-store', redirect:'follow', signal: ctl ? ctl.signal : undefined });
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json();
+      if(!j || !j.success || !Array.isArray(j.data)) throw new Error('unexpected reply');
+      cases = j.data.map(c => {
+        const o = Object.assign({}, c);
+        ['date','dateOfWork','completionDate','depositPaidDate','balancePaidDate'].forEach(f => { if(o[f]) o[f] = ymd(o[f]); });
+        return o;
+      });
+      loadedAt = Date.now();
+      liveThisVisit = true;
+      lsSet(LS_CACHE, JSON.stringify({ at: loadedAt, data: cases }));
+      setState('Up to date from your Case Tracker · ' + stamp(loadedAt), 'ok');
+    }catch(e){
+      console.error('Cases: load failed', e);
+      if(cases.length && loadedAt){
+        setState('Couldn\'t reach the Case Tracker just now. Showing the copy saved on ' + stamp(loadedAt) + '.', 'warn');
+      }else{
+        setState('Couldn\'t reach the Case Tracker. Check your internet, or check the tracker link (⚙ Tracker link).', 'bad');
+      }
+    }finally{
+      clearTimeout(timer);
+      loading = false;
+      $('csRefreshBtn').disabled = false;
+      render();
+    }
+  }
+
+  function matches(c, q){
+    if(!q) return true;
+    return ['customerName','address','phone','worker','inspectedBy','note'].some(k => String(c[k] == null ? '' : c[k]).toLowerCase().indexOf(q) !== -1);
+  }
+  function passFilter(c, key){
+    if(key === 'all') return true;
+    if(key === 'unpaid') return due(c) > 0;
+    return statusOf(c) === key;
+  }
+
+  function renderFilter(active){
+    const box = $('csFilter');
+    box.innerHTML = '';
+    FILTERS.forEach(([key, label]) => {
+      const n = active.filter(c => passFilter(c, key)).length;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sf-chip' + (filter === key ? ' active' : '');
+      b.setAttribute('aria-pressed', String(filter === key));
+      b.innerHTML = esc(label) + '<span class="n">' + n + '</span>';
+      b.onclick = () => { filter = key; render(); };
+      box.appendChild(b);
+    });
+  }
+
+  function cardHTML(c, id){
+    const st = statusOf(c);
+    const paid = isPaid(c);
+    const open = !!expanded[id];
+    let h = '<div class="cs-card">';
+    h += '<div class="cs-top"><span class="cs-name">' + esc(c.customerName || 'No name') + '</span>';
+    h += '<span class="cs-badge ' + st + '">' + STATUS_LABEL[st] + '</span>';
+    if(paid) h += '<span class="cs-paidtag">Balance paid</span>';
+    h += '</div>';
+
+    const meta = [];
+    if(c.worker) meta.push('Worker: <b>' + esc(c.worker) + '</b>');
+    if(c.dateOfWork) meta.push('Work: ' + pretty(c.dateOfWork));
+    if(c.completionDate) meta.push('Done: ' + pretty(c.completionDate));
+    if(c.address) meta.push(esc(c.address));
+    if(meta.length) h += '<div class="cs-meta">' + meta.map(m => '<span>' + m + '</span>').join('') + '</div>';
+
+    h += '<div class="cs-money">';
+    h += '<span class="tot">Total ' + rm(c.totalAmount) + '</span>';
+    h += '<span class="dep">Deposit ' + rm(c.depositAmount) + (c.depositPaidDate ? ' (paid ' + pretty(c.depositPaidDate) + ')' : '') + '</span>';
+    if(num(c.balanceAmount) || paid){
+      h += '<span class="bal ' + (paid ? 'paid' : 'unpaid') + '">Balance ' + rm(c.balanceAmount) + (paid ? ' (paid' + (c.balancePaidDate ? ' ' + pretty(c.balancePaidDate) : '') + ')' : ' unpaid') + '</span>';
+    }
+    h += '</div>';
+
+    h += '<button type="button" class="cs-more" data-id="' + esc(id) + '">' + (open ? 'Less ▴' : 'More ▾') + '</button>';
+    if(open){
+      const cell = (lbl, val) => '<div><span class="lbl">' + lbl + '</span>' + (val ? val : '—') + '</div>';
+      h += '<div class="cs-det">';
+      h += cell('Phone', esc(c.phone));
+      h += cell('Case date', pretty(c.date));
+      h += cell('Size', esc(c.size));
+      h += cell('Inspected by', esc(c.inspectedBy));
+      h += cell('Paid to worker', num(c.paymentToWorker) ? rm(c.paymentToWorker) : '');
+      h += cell('No. of rolls', esc(c.numberOfRoll));
+      if(c.note) h += '<div class="full"><span class="lbl">Note</span>' + esc(c.note) + '</div>';
+      if(c.additionalNote) h += '<div class="full"><span class="lbl">Additional note</span>' + esc(c.additionalNote) + '</div>';
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  function render(){
+    const hasUrl = !!lsGet(LS_URL);
+    $('csBody').style.display = (hasUrl || cases.length) ? '' : 'none';
+    if(!hasUrl && $('csSetup').style.display === 'none') openSetup();
+
+    const active = cases.filter(c => !isDeleted(c));
+    $('csTotal').textContent = rm(sum(active, c => num(c.totalAmount)));
+    $('csCollected').textContent = rm(sum(active, collected));
+    $('csBalance').textContent = rm(sum(active, due));
+    $('csWorker').textContent = rm(sum(active, c => num(c.paymentToWorker)));
+    renderFilter(active);
+
+    const q = $('csSearch').value.trim().toLowerCase();
+    const list = active.filter(c => passFilter(c, filter) && matches(c, q));
+    const box = $('csList');
+    if(!list.length){
+      box.innerHTML = '<div class="cs-empty">' + (loading && !cases.length ? 'Loading…'
+        : !cases.length ? 'No cases to show yet.'
+        : 'No cases match this search or filter.') + '</div>';
+      return;
+    }
+
+    const groups = {}; const order = [];
+    list.forEach(c => {
+      const m = monthOf(c);
+      if(!groups[m.key]){ groups[m.key] = { label: m.label, items: [] }; order.push(m.key); }
+      groups[m.key].items.push(c);
+    });
+    order.sort((a, b) => a < b ? 1 : a > b ? -1 : 0); // newest month first, "no date" last
+    let h = '';
+    order.forEach(k => {
+      const g = groups[k];
+      g.items.sort((a, b) => {
+        const da = ymd(a.depositPaidDate), db = ymd(b.depositPaidDate);
+        if(!da && !db) return 0; if(!da) return 1; if(!db) return -1;
+        return da < db ? 1 : da > db ? -1 : 0;
+      });
+      const closed = !!collapsedMonths[k];
+      h += '<div class="cs-month">';
+      h += '<button type="button" class="cs-month-head" data-month="' + esc(k) + '" aria-expanded="' + (!closed) + '">';
+      h += '<span class="t">' + (closed ? '▸ ' : '▾ ') + esc(g.label) + '<span class="n">(' + g.items.length + ')</span></span>';
+      h += '<span class="sums"><span class="r">Revenue ' + rm(sum(g.items, c => num(c.totalAmount))) + '</span>';
+      h += '<span class="c">Collected ' + rm(sum(g.items, collected)) + '</span>';
+      h += '<span class="b">Balance ' + rm(sum(g.items, due)) + '</span></span>';
+      h += '</button>';
+      if(!closed){
+        h += '<div class="cs-list">' + g.items.map(c => cardHTML(c, String(c.ID || (c.customerName + '|' + c.date)))).join('') + '</div>';
+      }
+      h += '</div>';
+    });
+    box.innerHTML = h;
+  }
+
+  function openSetup(){
+    $('csUrlInput').value = lsGet(LS_URL);
+    $('csSetupMsg').textContent = '';
+    $('csUrlCancelBtn').style.display = lsGet(LS_URL) ? '' : 'none';
+    $('csUrlClearBtn').parentNode.style.display = lsGet(LS_URL) ? '' : 'none';
+    $('csSetup').style.display = '';
+  }
+  function closeSetup(){ $('csSetup').style.display = 'none'; }
+
+  function showCases(){
+    document.body.classList.add('view-cases');
+    $('tabCasesBtn').classList.add('active'); $('tabCasesBtn').setAttribute('aria-selected', 'true');
+    $('tabQuotesBtn').classList.remove('active'); $('tabQuotesBtn').setAttribute('aria-selected', 'false');
+    window.scrollTo(0, 0);
+    if(!lsGet(LS_URL)){
+      setState('');
+      render();
+      return;
+    }
+    if(!liveThisVisit && loadedAt) setState('Showing the copy saved on ' + stamp(loadedAt) + '. Updating…');
+    render();
+    // Refresh when opened, unless it was loaded in the last 2 minutes
+    if(!liveThisVisit || Date.now() - loadedAt > 120000) fetchCases();
+  }
+  function showQuotes(){
+    document.body.classList.remove('view-cases');
+    $('tabQuotesBtn').classList.add('active'); $('tabQuotesBtn').setAttribute('aria-selected', 'true');
+    $('tabCasesBtn').classList.remove('active'); $('tabCasesBtn').setAttribute('aria-selected', 'false');
+    window.scrollTo(0, 0);
+  }
+  // Opening a quotation (or going back to the list) always lands on the Quotations tab
+  new MutationObserver(() => {
+    if(!document.body.classList.contains('view-cases') && $('tabCasesBtn').classList.contains('active')) showQuotes();
+  }).observe(document.body, { attributes:true, attributeFilter:['class'] });
+
+  $('tabQuotesBtn').addEventListener('click', showQuotes);
+  $('tabCasesBtn').addEventListener('click', showCases);
+  $('csRefreshBtn').addEventListener('click', () => { if(lsGet(LS_URL)) fetchCases(); else openSetup(); });
+  $('csLinkBtn').addEventListener('click', () => { if($('csSetup').style.display === 'none') openSetup(); else if(lsGet(LS_URL)) closeSetup(); });
+  $('csUrlCancelBtn').addEventListener('click', closeSetup);
+  $('csUrlSaveBtn').addEventListener('click', () => {
+    const u = cleanUrl($('csUrlInput').value);
+    if(!validUrl(u)){
+      $('csSetupMsg').textContent = 'That doesn\'t look like a Google Script link. It should start with https://script.google.com/ and end with /exec.';
+      return;
+    }
+    if(!lsSet(LS_URL, u)){ $('csSetupMsg').textContent = 'This browser wouldn\'t save the link (private browsing?).'; return; }
+    lsDel(LS_CACHE); cases = []; loadedAt = 0; liveThisVisit = false;
+    closeSetup();
+    fetchCases();
+  });
+  $('csUrlClearBtn').addEventListener('click', () => {
+    if(!confirm('Remove the Case Tracker link and the saved copy of cases from this browser? Your Case Tracker sheet is not touched.')) return;
+    lsDel(LS_URL); lsDel(LS_CACHE);
+    cases = []; loadedAt = 0; liveThisVisit = false;
+    setState('');
+    openSetup();
+    render();
+  });
+  $('csSearch').addEventListener('input', render);
+  $('csList').addEventListener('click', (e) => {
+    const more = e.target.closest('.cs-more');
+    if(more){ const id = more.getAttribute('data-id'); expanded[id] = !expanded[id]; render(); return; }
+    const head = e.target.closest('.cs-month-head');
+    if(head){ const k = head.getAttribute('data-month'); collapsedMonths[k] = !collapsedMonths[k]; render(); }
+  });
+
+  loadCache();
 })();
 </script>
 </body>
