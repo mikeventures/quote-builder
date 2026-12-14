@@ -289,21 +289,39 @@
     .tracking-strip input{ width:100%; }
   }
 
-  /* Size & membrane box in the tracking strip */
-  .tracking-strip #trackSize{ min-width:110px; width:120px; }
-  .size-box{ display:flex; flex-direction:column; gap:3px; padding:5px 10px; border:1px solid #c9dcc4; background:#f1f8ef; border-radius:4px; }
-  .size-box-l{ font-size:11px; color:var(--ink-soft); font-weight:700; }
-  .size-box-v{ font-size:13px; font-weight:700; color:#2f6b2a; }
-  @media (max-width:640px){ .tracking-strip #trackSize{ width:100%; } .size-box{ flex:1 1 100%; } }
-  /* Size line on the list */
-  .sf-line{ display:block; font-size:10.5px; color:#2f6b2a; font-weight:600; }
-  .quote-card-sf{ margin-top:3px; }
-  .sf-est{ display:block; }
-  .sf-act{ display:inline-flex; align-items:center; gap:3px; color:var(--ink-soft); font-weight:600; margin-top:2px; cursor:default; }
-  .sf-act input{ width:44px; font:inherit; font-size:11px; padding:1px 4px; border:1px solid var(--line); border-radius:2px; background:#fff; color:var(--ink); text-align:right; }
+  /* Tracking strip: two tidy groups (tracking, then job size & cost) */
+  .trk-group{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; width:100%; }
+  .tracking-strip .tracking-title + .trk-group{ margin-top:-4px; }
+  .trk-group + .tracking-title{ margin-top:6px; padding-top:10px; border-top:1px dashed var(--line); }
+  .job-group{ align-items:stretch; }
+  .job-inputs{ display:grid; grid-template-columns:repeat(4, minmax(0, 120px)); gap:10px 12px; align-content:start; }
+  .job-inputs label{ min-width:0; }
+  .tracking-strip .job-inputs input{ min-width:0; width:100%; box-sizing:border-box; }
+  .job-sum{ flex:1 1 300px; display:flex; flex-direction:column; justify-content:center; gap:4px; padding:7px 12px; border:1px solid #c9dcc4; background:#f1f8ef; border-radius:4px; }
+  .js-row{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:12px; color:var(--ink-soft); font-weight:700; }
+  .js-row b{ color:var(--ink); font-weight:700; text-align:right; white-space:pre-wrap; }
+  .js-row.gp{ border-top:1px solid #d7e6d2; padding-top:4px; }
+  .js-row.gp b{ color:#2f6b2a; font-size:13.5px; font-weight:800; }
+  .js-row b.neg{ color:#b3261e; }
+  @media (max-width:760px){ .job-inputs{ grid-template-columns:repeat(2, minmax(0, 1fr)); width:100%; } .job-sum{ flex-basis:100%; } }
+
+  /* Job strip on the list: size · actual rolls · cost · est. profit */
+  .quote-row.has-job{ row-gap:7px; }
+  .quote-row .job-strip{ grid-column:2 / -1; }
+  .job-strip{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 18px; font-size:11.5px; color:var(--ink); font-weight:600;
+    background:#f6f8f5; border:1px solid #e1e9de; border-radius:4px; padding:4px 10px; cursor:default; }
+  .js-item{ display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  .js-item i{ font-style:normal; font-size:9.5px; text-transform:uppercase; letter-spacing:.05em; color:#8a9099; font-weight:700; }
+  .js-item small{ color:var(--ink-soft); font-weight:600; }
+  .js-none{ color:#a0a5ab; font-weight:500; }
+  .js-gp{ color:#2f6b2a; font-weight:800; }
+  .js-gp.neg{ color:#b3261e; }
+  .sf-act{ color:#8a9099; font-size:9.5px; text-transform:uppercase; letter-spacing:.05em; font-weight:700; }
+  .sf-act input{ width:46px; font:inherit; font-size:11.5px; text-transform:none; letter-spacing:0; font-weight:600; padding:1px 5px; border:1px solid var(--line); border-radius:3px; background:#fff; color:var(--ink); text-align:right; }
   .sf-act input:focus{ outline:none; border-color:var(--amber); background:var(--amber-tint); }
-  .tracking-strip #trackRolls{ min-width:90px; width:100px; }
-  @media (max-width:640px){ .tracking-strip #trackRolls{ width:100%; } }
+  .quote-card-sf{ margin-top:6px; }
+  .quote-card-sf .job-strip{ gap:3px 12px; }
+
   /* Undo / redo on the list */
   .undo-group{ display:inline-flex; gap:4px; }
   .undo-btn:disabled{ opacity:.4; cursor:default; }
@@ -835,6 +853,28 @@
   .bz-trend tr[data-month]:hover td{ background:#2f353e; }
   .bz-trend tr.sel td{ color:#1a1a1a; background:var(--amber); font-weight:700; }
   .bz-note{ font-size:10.5px; color:#8a9099; margin-top:10px; line-height:1.4; }
+  .bz-sec span{ text-transform:none; letter-spacing:0; font-weight:600; color:#7d838b; }
+  .bz-card{ background:#1e2229; border:1px solid #3a4048; border-radius:4px; padding:8px 10px; }
+  .bz-stmt{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .bz-stmt td{ padding:3px 0; color:#c7cbd1; }
+  .bz-stmt td:last-child{ text-align:right; white-space:nowrap; color:#f4f1ea; font-weight:700; }
+  .bz-stmt tr.tot td{ border-top:1px solid #454c56; padding-top:6px; font-weight:800; color:#7fd49a; font-size:13.5px; }
+  .bz-stmt tr.tot.neg td{ color:#f08a8a; }
+  .bz-stmt small{ color:#9aa0a8; font-weight:600; font-size:11px; }
+  .bz-small{ font-size:10.5px; color:#9aa0a8; margin-top:6px; line-height:1.4; }
+  .bz-rates{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; padding-top:8px; border-top:1px dashed #3a4048; font-size:11px; color:#9aa0a8; }
+  .bz-rates > span{ width:100%; font-weight:700; }
+  .bz-rates label{ display:inline-flex; align-items:center; gap:4px; }
+  .bz-rates input{ width:62px; background:#262b32; color:#f4f1ea; border:1px solid #454c56; border-radius:3px; padding:4px 6px; font:inherit; font-size:12px; font-weight:700; text-align:right; }
+  .bz-rates input:focus{ outline:none; border-color:var(--amber); }
+  .bz-mini{ width:100%; border-collapse:collapse; font-size:12px; }
+  .bz-mini th{ text-align:right; color:#9aa0a8; font-weight:700; font-size:10.5px; text-transform:uppercase; padding:4px; border-bottom:1px solid #3a4048; }
+  .bz-mini td{ text-align:right; padding:6px 4px; border-bottom:1px solid #30353d; white-space:nowrap; }
+  .bz-mini th:first-child, .bz-mini td:first-child{ text-align:left; color:#c7cbd1; white-space:normal; }
+  .bz-mini small{ color:#9aa0a8; font-size:10.5px; }
+  .bz-mini tr.act td{ color:#f4f1ea; font-weight:700; }
+  .bz-trend td.neg{ color:#f08a8a; }
+  .bz-trend th, .bz-trend td{ padding-left:3px; padding-right:3px; }
   .sf-chip.mf{ background:#3a4048; color:#f4f1ea; }
 
   /* Deposit / Full paid buttons */
@@ -1086,14 +1126,27 @@
 
       <div class="tracking-strip no-print" id="trackingStrip">
         <span class="tracking-title">Internal tracking — never printed, used by the tracker export</span>
+        <div class="trk-group">
         <label>Inspection date<input type="date" id="trackInspectDate"></label>
         <label>Inspection by<input type="text" id="trackInspectBy" placeholder="Who inspected"></label>
         <label>Quotation send date<input type="date" id="trackSendDate"></label>
         <label>Result<input type="text" id="trackResult" list="trackResultOptions" placeholder="Pending"></label>
         <label>Follow-up date<input type="date" id="trackFollowUp" title="On this day the case is flagged on the list, until its status is Completed"></label>
-        <label>Total size (sf)<input type="text" id="trackSize" inputmode="decimal" placeholder="Auto" title="Leave blank to add up the sf quantities in the items below (lines with a calc like 10x100, or a quantity of 10 or more). Key in a number to use your own size."></label>
-        <div class="size-box" id="sizeBox"><span class="size-box-l">Size &amp; membrane (80 sf a roll)</span><span class="size-box-v" id="sizeBoxVal">—</span></div>
-        <label>Actual rolls<input type="text" id="trackRolls" inputmode="decimal" placeholder="Key in" title="How many membrane rolls the job actually used. Shows beside the estimate on the main page."></label>
+        </div>
+        <span class="tracking-title">Job size, membrane &amp; cost</span>
+        <div class="trk-group job-group">
+          <div class="job-inputs">
+            <label>Total size (sf)<input type="text" id="trackSize" inputmode="decimal" placeholder="Auto" title="Leave blank to add up the sf quantities in the items below (lines with a calc like 10x100, or a quantity of 10 or more). Key in a number to use your own size."></label>
+            <label>Actual rolls<input type="text" id="trackRolls" inputmode="decimal" placeholder="Key in" title="How many membrane rolls the job actually used. When keyed in, the cost uses this instead of the estimate."></label>
+            <label>Membrane RM / roll<input type="text" id="trackMemRate" inputmode="decimal" placeholder="200" title="Leave blank to use the default rate set in Business figures on the main page."></label>
+            <label>Worker RM / roll<input type="text" id="trackWorkRate" inputmode="decimal" placeholder="200" title="Leave blank to use the default rate set in Business figures on the main page."></label>
+          </div>
+          <div class="job-sum" id="sizeBox">
+            <div class="js-row"><span>Size</span><b id="sizeBoxVal">—</b></div>
+            <div class="js-row"><span>Est. cost</span><b id="costBoxVal">—</b></div>
+            <div class="js-row gp"><span>Est. gross profit</span><b id="gpBoxVal">—</b></div>
+          </div>
+        </div>
         <datalist id="trackResultOptions">
           <option value="Pending"></option>
           <option value="Deposit paid"></option>
@@ -1480,7 +1533,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // Internal tracking fields — screen-only, never printed, exported to the tracking sheet.
   // Kept separate from FIELD_IDS because those are contenteditable divs read via innerText,
   // while these are real <input> elements read via .value.
-  const TRACK_IDS = ['trackInspectDate','trackInspectBy','trackSendDate','trackResult','trackFollowUp','trackSize','trackRolls'];
+  const TRACK_IDS = ['trackInspectDate','trackInspectBy','trackSendDate','trackResult','trackFollowUp','trackSize','trackRolls','trackMemRate','trackWorkRate'];
 
   const FIELD_IDS = ['docTitle','companyName','companyReg','companyAddr1','companyAddr2','companyContact',
                      'billName','billAddr','billPhone','introLine',
@@ -1587,7 +1640,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
 
   FIELD_IDS.forEach(id => { const el = document.getElementById(id); if(el){ wireHistoryOnBlur(el); el.addEventListener('paste', handlePlainPaste); el.addEventListener('input', scheduleSave); } });
   TRACK_IDS.forEach(id => { const el = document.getElementById(id); if(el){ wireHistoryOnBlur(el); el.addEventListener('input', scheduleSave); el.addEventListener('change', scheduleSave); } });
-  document.getElementById('trackSize').addEventListener('input', () => updateSizeBox());
+  ['trackSize','trackRolls','trackMemRate','trackWorkRate'].forEach(id => document.getElementById(id).addEventListener('input', () => updateSizeBox()));
 
   const ORIGINAL_FIELDS = {};
   FIELD_IDS.forEach(id => { const el = document.getElementById(id); ORIGINAL_FIELDS[id] = el ? el.innerText : ''; });
@@ -4254,6 +4307,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       pay: payOfState(state),
       sf: sizeOfState(state),
       rollsActual: (state.tracking && state.tracking.trackRolls) || '',
+      memRate: (state.tracking && state.tracking.trackMemRate) || '',
+      workRate: (state.tracking && state.tracking.trackWorkRate) || '',
       updatedAt: Date.now()
     };
   }
@@ -4341,6 +4396,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   }
 
   async function renderList(){
+    await loadCostRates();
     const { ok: loadOk, data: idx } = await loadIndexRaw();
     liveEntries = idx.filter(e => !e.deletedAt);
     if(!showingTrash && statusFilter !== 'all' && !STATUS_FILTERS.some(f => f[0] === statusFilter)) statusFilter = 'all';
@@ -4652,7 +4708,39 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     const exact = Math.round(r * 10) / 10;
     return exact.toLocaleString('en-US', { maximumFractionDigits:1 }) + ' rolls' + (Math.ceil(r) !== exact ? ' (buy ' + Math.ceil(r) + ')' : '');
   }
-  function updateSizeBox(){
+  // ---------------- Job cost: membrane + worker per roll ----------------
+  // Default rates live in storage (key qb_costRates), editable in Business figures. Each quotation
+  // can override them (Membrane RM / roll, Worker RM / roll). Rolls for the cost = actual rolls if
+  // keyed in, else the estimate rounded up to whole rolls (what you'd buy).
+  const RATES_KEY = 'qb_costRates';
+  const DEFAULT_RATES = { membrane: 200, worker: 200 };
+  let costRates = Object.assign({}, DEFAULT_RATES);
+  async function loadCostRates(){
+    const raw = await readRaw(RATES_KEY);
+    let r = {};
+    try{ r = raw ? JSON.parse(raw) : {}; }catch(e){ r = {}; }
+    costRates = {
+      membrane: Number(r.membrane) >= 0 && r.membrane !== '' && r.membrane != null ? Number(r.membrane) : DEFAULT_RATES.membrane,
+      worker: Number(r.worker) >= 0 && r.worker !== '' && r.worker != null ? Number(r.worker) : DEFAULT_RATES.worker
+    };
+    return costRates;
+  }
+  function rateOr(v, dflt){ const n = parseNum(String(v == null ? '' : v)); return n > 0 || String(v || '').trim() === '0' ? n : dflt; }
+  // e: list entry, or { sf, rollsActual, memRate, workRate, total } for the editor
+  function jobCost(e, totalNum){
+    const sf = typeof e.sf === 'number' ? e.sf : sfOf(e);
+    const act = actualRollsOf(e);
+    const est = rollsFor(sf);
+    const rolls = act > 0 ? act : (est > 0 ? Math.ceil(est - 1e-9) : 0);
+    const mem = rateOr(e.memRate, costRates.membrane), wrk = rateOr(e.workRate, costRates.worker);
+    if(!(rolls > 0)) return null;
+    const memCost = rolls * mem, workCost = rolls * wrk, cost = memCost + workCost;
+    const rev = totalNum;
+    const gp = rev > 0 ? rev - cost : null;
+    return { rolls, fromActual: act > 0, mem, wrk, memCost, workCost, cost, rev, gp, margin: (rev > 0 ? gp / rev * 100 : null) };
+  }
+  function updateSizeBox(){ try{ updateSizeBoxNow(); }catch(e){ /* runs before setup finished */ } }
+  function updateSizeBoxNow(){
     const inp = document.getElementById('trackSize');
     const box = document.getElementById('sizeBoxVal');
     if(!inp || !box) return;
@@ -4660,7 +4748,18 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     inp.placeholder = auto > 0 ? ('Auto: ' + auto.toLocaleString('en-US', { maximumFractionDigits:2 })) : 'Key in sf';
     const typed = parseNum(inp.value);
     const sf = typed > 0 ? typed : auto;
+    document.getElementById('trackMemRate').placeholder = String(costRates.membrane);
+    document.getElementById('trackWorkRate').placeholder = String(costRates.worker);
     box.textContent = sf > 0 ? (sfFmt(sf) + ' ÷ ' + SF_PER_ROLL + ' = ' + rollsFmt(sf)) : 'Key in the size, or add sf quantities to the items';
+    const isProposal = docType === 'proposal';
+    const total = isProposal ? 0 : computeTotals().grand;
+    const c = jobCost({ sf, rollsActual: document.getElementById('trackRolls').value,
+      memRate: document.getElementById('trackMemRate').value, workRate: document.getElementById('trackWorkRate').value }, total);
+    const costEl = document.getElementById('costBoxVal'), gpEl = document.getElementById('gpBoxVal');
+    if(!c){ costEl.textContent = '—'; gpEl.textContent = '—'; gpEl.className = ''; return; }
+    costEl.textContent = rmFmt(c.cost) + '  (' + rollsNumFmt(c.rolls) + ' rolls' + (c.fromActual ? ' actual' : '') + ' × RM' + c.mem + ' membrane + RM' + c.wrk + ' worker)';
+    gpEl.textContent = c.gp === null ? '—' : (rmFmt(c.gp) + (c.margin !== null ? '  (' + Math.round(c.margin) + '%)' : ''));
+    gpEl.className = c.gp !== null && c.gp < 0 ? 'neg' : '';
   }
 
   // ---------------- Undo / redo for the main page ----------------
@@ -4683,7 +4782,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   async function snapRecords(ids){
     const docs = {};
     for(const id of ids) docs[id] = await readRaw(docKey(id));
-    return { index: await readRaw(INDEX_KEY), docs };
+    return { index: await readRaw(INDEX_KEY), docs, rates: await readRaw('qb_costRates') };
   }
   async function writeSnap(s){
     for(const id of Object.keys(s.docs)){
@@ -4691,6 +4790,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       else await storageAdapter.set(docKey(id), s.docs[id], false);
     }
     if(s.index !== null) await storageAdapter.set(INDEX_KEY, s.index, false);
+    if(s.rates === null){ try{ await storageAdapter.delete('qb_costRates', false); }catch(e){} }
+    else if(s.rates !== undefined) await storageAdapter.set('qb_costRates', s.rates, false);
   }
   function recordListChange(label, ids, action){
     return queueListOp(async () => {
@@ -4792,17 +4893,21 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   function sizeLine(e){
     const sf = sfOf(e);
     if(!(sf > 0) && !actualRollsOf(e) && !isMoneyDoc(e)) return null;
-    const el = document.createElement('span');
-    el.className = 'sf-line';
+    const el = document.createElement('div');
+    el.className = 'job-strip';
+    el.onclick = (ev) => ev.stopPropagation();
+    const est = document.createElement('span');
+    est.className = 'js-item js-size';
     if(sf > 0){
-      const est = document.createElement('span');
-      est.className = 'sf-est';
-      est.textContent = sf.toLocaleString('en-US', { maximumFractionDigits:2 }) + ' sf · est ' + rollsNumFmt(rollsFor(sf)) + ' rolls';
+      est.innerHTML = '<i>Size</i> ' + sf.toLocaleString('en-US', { maximumFractionDigits:2 }) + ' sf · est ' + rollsNumFmt(rollsFor(sf)) + ' rolls';
       est.title = sfFmt(sf) + ' ÷ ' + SF_PER_ROLL + ' = membrane ' + rollsFmt(sf);
-      el.appendChild(est);
+    }else{
+      est.innerHTML = '<i>Size</i> <span class="js-none">not keyed in</span>';
+      est.title = 'Open the quotation to key in the total size (sf)';
     }
+    el.appendChild(est);
     const lab = document.createElement('label');
-    lab.className = 'sf-act';
+    lab.className = 'js-item sf-act';
     lab.onclick = (ev) => ev.stopPropagation();
     const inp = document.createElement('input');
     inp.type = 'text'; inp.inputMode = 'decimal';
@@ -4826,6 +4931,16 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     lab.appendChild(inp);
     lab.appendChild(document.createTextNode(' rolls'));
     el.appendChild(lab);
+    const c = jobCost(e, totalOf(e));
+    const cost = document.createElement('span');
+    cost.className = 'js-item js-cost';
+    cost.innerHTML = '<i>Cost</i> ' + (c ? rmFmt(c.cost) : '—');
+    if(c) cost.title = rollsNumFmt(c.rolls) + ' rolls' + (c.fromActual ? ' (actual)' : ' (estimate, rounded up)') + ' × (RM' + c.mem + ' membrane + RM' + c.wrk + ' worker)';
+    el.appendChild(cost);
+    const gp = document.createElement('span');
+    gp.className = 'js-item js-gp' + (c && c.gp !== null && c.gp < 0 ? ' neg' : '');
+    gp.innerHTML = '<i>Est. profit</i> ' + (c && c.gp !== null ? rmFmt(c.gp) + (c.margin !== null ? ' <small>(' + Math.round(c.margin) + '%)</small>' : '') : '—');
+    el.appendChild(gp);
     return el;
   }
 
@@ -5063,14 +5178,19 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   function figuresFor(entries, month){
     const inM = (iso) => month === 'all' ? !!iso : monthOfISO(iso) === month;
     const money = entries.filter(isMoneyDoc);
-    const f = { quotedN:0, quotedV:0, wonN:0, wonV:0, cash:0, cashDep:0, cashBal:0, doneN:0, doneV:0, cohortN:0, cohortWon:0, quotedSf:0, wonSf:0, doneSf:0, actN:0, actRolls:0, actEst:0 };
+    const f = { quotedN:0, quotedV:0, wonN:0, wonV:0, cash:0, cashDep:0, cashBal:0, doneN:0, doneV:0, cohortN:0, cohortWon:0, quotedSf:0, wonSf:0, doneSf:0, actN:0, actRolls:0, actEst:0, costN:0, noCostN:0, costRev:0, costMem:0, costWork:0, gp:0 };
     money.forEach(e => {
       const t = totalOf(e), p = payOf(e);
       if(inM(e.date)){
         f.quotedN++; f.quotedV += t; f.quotedSf += sfOf(e);
         f.cohortN++; if(isAccepted(e)) f.cohortWon++;
       }
-      if(isAccepted(e) && inM(wonDate(e))){ f.wonN++; f.wonV += t; f.wonSf += sfOf(e); }
+      if(isAccepted(e) && inM(wonDate(e))){
+        f.wonN++; f.wonV += t; f.wonSf += sfOf(e);
+        const c = jobCost(e, t);
+        if(c){ f.costN++; f.costRev += t; f.costMem += c.memCost; f.costWork += c.workCost; f.gp += c.gp || 0; }
+        else f.noCostN++;
+      }
       if(p.deposit > 0 && inM(p.depositDate)){ f.cash += p.deposit; f.cashDep += p.deposit; }
       if(p.paid > 0 && inM(p.paidDate)){
         const bal = Math.max(0, p.paid - (p.deposit > 0 ? p.deposit : 0));
@@ -5159,6 +5279,41 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       ? 'No quotations dated ' + (month === 'all' ? 'yet' : 'in ' + monthLabel(month)) + '.'
       : 'Of the ' + f.cohortN + ' quotation' + (f.cohortN === 1 ? '' : 's') + ' dated ' + (month === 'all' ? 'so far' : 'in ' + monthLabel(month)) + ', <b>' + f.cohortWon + ' accepted (' + pct + '%)</b>.') + '</div>';
 
+    // Cost and estimated gross profit, for jobs accepted in the month
+    const mLabel = month === 'all' ? 'all time' : monthLabel(month);
+    const margin = f.costRev > 0 ? Math.round(f.gp / f.costRev * 100) : null;
+    h += '<div class="bz-sec">Cost &amp; gross profit <span>· jobs accepted ' + (month === 'all' ? 'all time' : 'in ' + mLabel) + '</span></div>';
+    h += '<div class="bz-card">';
+    if(f.costN){
+      h += '<table class="bz-stmt"><tbody>' +
+        '<tr><td>Quoted value</td><td>' + rmFmt(f.costRev) + '</td></tr>' +
+        '<tr><td>Membrane</td><td>− ' + rmFmt(f.costMem) + '</td></tr>' +
+        '<tr><td>Worker</td><td>− ' + rmFmt(f.costWork) + '</td></tr>' +
+        '<tr class="tot' + (f.gp < 0 ? ' neg' : '') + '"><td>Est. gross profit</td><td>' + rmFmt(f.gp) + (margin !== null ? ' <small>(' + margin + '%)</small>' : '') + '</td></tr>' +
+        '</tbody></table>';
+      h += '<div class="bz-small">' + f.costN + ' job' + (f.costN === 1 ? '' : 's') + ' costed' +
+        (f.noCostN ? '. ' + f.noCostN + ' accepted job' + (f.noCostN === 1 ? ' has' : 's have') + ' no size, so ' + (f.noCostN === 1 ? 'it is' : 'they are') + ' left out' : '') + '.</div>';
+    }else{
+      h += '<div class="bz-small">' + (f.wonN ? 'The ' + f.wonN + ' job' + (f.wonN === 1 ? '' : 's') + ' accepted have no size yet, so there is nothing to cost.' : 'No jobs accepted ' + (month === 'all' ? 'yet' : 'in ' + mLabel) + '.') + '</div>';
+    }
+    h += '<div class="bz-rates"><span>Default rate per roll</span>' +
+      '<label>Membrane RM<input type="text" inputmode="decimal" id="bzRateMem" value="' + costRates.membrane + '"></label>' +
+      '<label>Worker RM<input type="text" inputmode="decimal" id="bzRateWork" value="' + costRates.worker + '"></label></div>';
+    h += '</div>';
+
+    // Size and membrane (80 sf a roll)
+    const mini = (label, sf, rollsText) => '<tr><td>' + label + '</td><td>' + (sf > 0 ? sf.toLocaleString('en-US', { maximumFractionDigits:0 }) : '—') + '</td><td>' + rollsText + '</td></tr>';
+    const estRolls = sf => sf > 0 ? rollsNumFmt(rollsFor(sf)) : '—';
+    h += '<div class="bz-sec">Membrane <span>· 80 sf a roll</span></div>';
+    h += '<table class="bz-mini"><thead><tr><th></th><th>sf</th><th>Rolls</th></tr></thead><tbody>';
+    h += mini('Quoted ' + (month === 'all' ? '(all)' : 'in ' + monthLabel(month)), f.quotedSf, estRolls(f.quotedSf));
+    h += mini('Accepted ' + (month === 'all' ? '(all)' : 'in ' + monthLabel(month)), f.wonSf, estRolls(f.wonSf));
+    h += mini('Jobs still to do', a.toDoSf, estRolls(a.toDoSf) + (a.toDoSf > 0 ? ' <small>buy ' + Math.ceil(rollsFor(a.toDoSf) - 1e-9) + '</small>' : ''));
+    h += '<tr class="act"><td>Actual used</td><td></td><td>' + (f.actN ? rollsNumFmt(f.actRolls) + ' <small>est ' + rollsNumFmt(f.actEst) +
+      (f.actEst > 0 ? (Math.abs(f.actRolls - f.actEst) < 0.05 ? ', same' : ', ' + (f.actRolls > f.actEst ? '+' : '−') + rollsNumFmt(Math.abs(f.actRolls - f.actEst))) : '') + '</small>' : '—') + '</td></tr>';
+    h += '</tbody></table>';
+    if(a.toDoNoSf) h += '<div class="bz-small">' + a.toDoNoSf + ' job' + (a.toDoNoSf === 1 ? '' : 's') + ' still to do ' + (a.toDoNoSf === 1 ? 'has' : 'have') + ' no size.</div>';
+
     h += '<div class="bz-sec">Right now</div>';
     h += '<div class="bz-rows">';
     h += '<button type="button" class="bz-row' + (statusFilter === '__owing' ? ' active' : '') + '" data-filter="__owing"><span>Balance owing</span><b class="o">' + rmFmt(a.owingV) + '</b><small>' + a.owingN + ' job' + (a.owingN === 1 ? '' : 's') + '</small></button>';
@@ -5167,32 +5322,18 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     if(a.missingN) h += '<button type="button" class="bz-row warn' + (statusFilter === '__nopay' ? ' active' : '') + '" data-filter="__nopay"><span>⚠ No amount keyed in</span><b>' + a.missingN + '</b><small>Deposit paid / Completed but no money recorded</small></button>';
     h += '</div>';
 
-    // Size and membrane (80 sf a roll)
-    const sfRow = (label, sf, small) => '<div class="bz-row static"><span>' + label + '</span><b>' + (sf > 0 ? sfFmt(sf) : '—') + '</b><small>' +
-      (sf > 0 ? 'Membrane ' + rollsFmt(sf) : '') + (small ? (sf > 0 ? ' · ' : '') + small : '') + '</small></div>';
-    h += '<div class="bz-sec">Size &amp; membrane (80 sf a roll)</div>';
-    h += '<div class="bz-rows">';
-    h += sfRow('Quoted ' + (month === 'all' ? 'all time' : 'in ' + monthLabel(month)), f.quotedSf);
-    h += sfRow('Accepted ' + (month === 'all' ? 'all time' : 'in ' + monthLabel(month)), f.wonSf);
-    h += sfRow('Jobs still to do', a.toDoSf, a.toDoN + ' accepted, not completed' + (a.toDoNoSf ? ' (' + a.toDoNoSf + ' with no size)' : ''));
-    h += '<div class="bz-row static"><span>Actual rolls used</span><b>' + (f.actN ? rollsNumFmt(f.actRolls) + ' rolls' : '—') + '</b><small>' +
-      (f.actN ? 'Estimate for the same ' + f.actN + ' job' + (f.actN === 1 ? '' : 's') + ': ' + rollsNumFmt(f.actEst) + ' rolls' +
-        (f.actEst > 0 ? (Math.abs(f.actRolls - f.actEst) < 0.05 ? ' (same)' : ' (' + (f.actRolls > f.actEst ? '+' : '−') + rollsNumFmt(Math.abs(f.actRolls - f.actEst)) + ')') : '')
-        : 'Key in "Actual" rolls on a job to compare with the estimate') + '</small></div>';
-    h += '</div>';
-
     // Last 6 months, ending at the chosen month
     const end = month === 'all' ? cur : month;
     h += '<div class="bz-sec">Last 6 months</div>';
-    h += '<table class="bz-trend"><thead><tr><th>Month</th><th>Quoted</th><th>Accepted</th><th>Money in</th></tr></thead><tbody>';
+    h += '<table class="bz-trend"><thead><tr><th>Month</th><th>Quoted</th><th>Accepted</th><th>Money in</th><th>Est. profit</th></tr></thead><tbody>';
     for(let i = 0; i < 6; i++){
       const m = addMonths(end, -i);
       const t = figuresFor(entries, m);
       h += '<tr data-month="' + m + '" class="' + (m === month ? 'sel' : '') + '"><td>' + monthLabel(m) + '</td><td>' + rmShort(t.quotedV) +
-           '</td><td>' + rmShort(t.wonV) + '</td><td>' + rmShort(t.cash) + '</td></tr>';
+           '</td><td>' + rmShort(t.wonV) + '</td><td>' + rmShort(t.cash) + '</td><td' + (t.gp < 0 ? ' class="neg"' : '') + '>' + (t.costN ? rmShort(t.gp) : '—') + '</td></tr>';
     }
     h += '</tbody></table>';
-    h += '<div class="bz-note">Tap a figure to list those jobs. Accepted and money in count by the date the money was received.</div>';
+    h += '<div class="bz-note">Tap a figure to list those jobs. Accepted and money in count by the date the money was received. Cost uses actual rolls where keyed in, otherwise the estimate rounded up.</div>';
     h += '</div>';
     panel.innerHTML = h;
 
@@ -5201,6 +5342,23 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       try{ localStorage.setItem('qb_bizPanelOpen', bizPanelOpen ? '1' : '0'); }catch(e){}
       renderBizPanel();
     };
+    const wireRate = (id, key, label) => {
+      const inp = panel.querySelector('#' + id);
+      if(!inp) return;
+      inp.onkeydown = (ev) => { ev.stopPropagation(); if(ev.key === 'Enter') inp.blur(); };
+      inp.onchange = async () => {
+        const raw = inp.value.trim().replace(/^RM\s*/i, '');
+        const n = parseNum(raw);
+        if(raw === '' || /[^0-9.,\s]/.test(raw) || !(n >= 0)){ alert('Please key in a rate, e.g. 200'); inp.value = costRates[key]; return; }
+        const v = Math.round(n * 100) / 100;
+        if(v === costRates[key]) return;
+        const next = Object.assign({}, costRates, { [key]: v });
+        await recordListChange('Default ' + label + ' rate RM' + v + ' a roll', [], () => storageAdapter.set(RATES_KEY, JSON.stringify(next), false));
+        renderList();
+      };
+    };
+    wireRate('bzRateMem', 'membrane', 'membrane');
+    wireRate('bzRateWork', 'worker', 'worker');
     const sel = panel.querySelector('#bzMonthSel');
     if(sel) sel.onchange = () => { bizMonth = sel.value === cur ? null : sel.value; if(listMonthFilter) listMonthFilter.month = sel.value; renderList(); };
     panel.querySelectorAll('.bz-step').forEach(b => b.onclick = () => {
@@ -5329,7 +5487,6 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       const bal = document.createElement('span'); bal.className = 'quote-row-bal';
       bal.textContent = 'Bal. ' + entry.balance; amtEl.appendChild(bal);
     }
-    if(!showingTrash){ const sz = sizeLine(entry); if(sz) amtEl.appendChild(sz); }
     const updEl = document.createElement('span');
     updEl.className = 'quote-row-updated col-updated';
     updEl.textContent = showingTrash ? ('Deleted ' + timeAgo(entry.deletedAt).replace(/^Updated /, '')) : timeAgo(entry.updatedAt);
@@ -5370,6 +5527,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       actions.appendChild(openBtn); actions.appendChild(dupBtn); actions.appendChild(delBtn);
     }
     row.appendChild(actions);
+    if(!showingTrash){ const sz = sizeLine(entry); if(sz){ row.classList.add('has-job'); row.appendChild(sz); } }
     return row;
   }
 
@@ -5767,7 +5925,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       if(t.deposit && normDocType(state.docType) === 'invoice') depSug = Math.round(t.deposit * 100) / 100;
     }catch(e){ /* ignore */ }
     const tr = state.tracking || {};
-    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), sf: sizeOfState(state), rollsActual: tr.trackRolls || '', updatedAt: Date.now() };
+    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), sf: sizeOfState(state), rollsActual: tr.trackRolls || '', memRate: tr.trackMemRate || '', workRate: tr.trackWorkRate || '', updatedAt: Date.now() };
   }
 
   async function deleteDoc(id, label){
