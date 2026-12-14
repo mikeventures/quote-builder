@@ -298,6 +298,12 @@
   /* Size line on the list */
   .sf-line{ display:block; font-size:10.5px; color:#2f6b2a; font-weight:600; }
   .quote-card-sf{ margin-top:3px; }
+  .sf-est{ display:block; }
+  .sf-act{ display:inline-flex; align-items:center; gap:3px; color:var(--ink-soft); font-weight:600; margin-top:2px; cursor:default; }
+  .sf-act input{ width:44px; font:inherit; font-size:11px; padding:1px 4px; border:1px solid var(--line); border-radius:2px; background:#fff; color:var(--ink); text-align:right; }
+  .sf-act input:focus{ outline:none; border-color:var(--amber); background:var(--amber-tint); }
+  .tracking-strip #trackRolls{ min-width:90px; width:100px; }
+  @media (max-width:640px){ .tracking-strip #trackRolls{ width:100%; } }
   /* Undo / redo on the list */
   .undo-group{ display:inline-flex; gap:4px; }
   .undo-btn:disabled{ opacity:.4; cursor:default; }
@@ -1087,6 +1093,7 @@
         <label>Follow-up date<input type="date" id="trackFollowUp" title="On this day the case is flagged on the list, until its status is Completed"></label>
         <label>Total size (sf)<input type="text" id="trackSize" inputmode="decimal" placeholder="Auto" title="Leave blank to add up the sf quantities in the items below (lines with a calc like 10x100, or a quantity of 10 or more). Key in a number to use your own size."></label>
         <div class="size-box" id="sizeBox"><span class="size-box-l">Size &amp; membrane (80 sf a roll)</span><span class="size-box-v" id="sizeBoxVal">—</span></div>
+        <label>Actual rolls<input type="text" id="trackRolls" inputmode="decimal" placeholder="Key in" title="How many membrane rolls the job actually used. Shows beside the estimate on the main page."></label>
         <datalist id="trackResultOptions">
           <option value="Pending"></option>
           <option value="Deposit paid"></option>
@@ -1473,7 +1480,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // Internal tracking fields — screen-only, never printed, exported to the tracking sheet.
   // Kept separate from FIELD_IDS because those are contenteditable divs read via innerText,
   // while these are real <input> elements read via .value.
-  const TRACK_IDS = ['trackInspectDate','trackInspectBy','trackSendDate','trackResult','trackFollowUp','trackSize'];
+  const TRACK_IDS = ['trackInspectDate','trackInspectBy','trackSendDate','trackResult','trackFollowUp','trackSize','trackRolls'];
 
   const FIELD_IDS = ['docTitle','companyName','companyReg','companyAddr1','companyAddr2','companyContact',
                      'billName','billAddr','billPhone','introLine',
@@ -4246,6 +4253,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       depSug: (normDocType(state.docType) === 'invoice' && computeTotals().deposit) ? Math.round(computeTotals().deposit * 100) / 100 : undefined,
       pay: payOfState(state),
       sf: sizeOfState(state),
+      rollsActual: (state.tracking && state.tracking.trackRolls) || '',
       updatedAt: Date.now()
     };
   }
@@ -4777,14 +4785,47 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     sfFilling = false;
     if(found) renderList();
   }
+  function actualRollsOf(e){ const n = parseNum(String((e && e.rollsActual) || '')); return n > 0 ? n : 0; }
+  function rollsNumFmt(n){ return (Math.round(n * 10) / 10).toLocaleString('en-US', { maximumFractionDigits:1 }); }
+  // Size line on the list: "1,000 sf · est 12.5 rolls" plus an "Actual __ rolls" box keyed in by hand
+  // (same field as "Actual rolls" inside the quotation).
   function sizeLine(e){
     const sf = sfOf(e);
-    if(!(sf > 0)) return null;
+    if(!(sf > 0) && !actualRollsOf(e) && !isMoneyDoc(e)) return null;
     const el = document.createElement('span');
     el.className = 'sf-line';
-    const r = Math.round(rollsFor(sf) * 10) / 10;
-    el.textContent = sf.toLocaleString('en-US', { maximumFractionDigits:2 }) + ' sf · ' + r.toLocaleString('en-US', { maximumFractionDigits:1 }) + ' rolls';
-    el.title = sfFmt(sf) + ' ÷ ' + SF_PER_ROLL + ' = membrane ' + rollsFmt(sf);
+    if(sf > 0){
+      const est = document.createElement('span');
+      est.className = 'sf-est';
+      est.textContent = sf.toLocaleString('en-US', { maximumFractionDigits:2 }) + ' sf · est ' + rollsNumFmt(rollsFor(sf)) + ' rolls';
+      est.title = sfFmt(sf) + ' ÷ ' + SF_PER_ROLL + ' = membrane ' + rollsFmt(sf);
+      el.appendChild(est);
+    }
+    const lab = document.createElement('label');
+    lab.className = 'sf-act';
+    lab.onclick = (ev) => ev.stopPropagation();
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.inputMode = 'decimal';
+    inp.value = e.rollsActual || '';
+    inp.placeholder = '—';
+    inp.setAttribute('aria-label', 'Actual rolls');
+    inp.title = 'Actual membrane rolls used. Same box as "Actual rolls" inside the quotation.';
+    inp.onclick = (ev) => ev.stopPropagation();
+    inp.onkeydown = (ev) => { ev.stopPropagation(); if(ev.key === 'Enter') inp.blur(); if(ev.key === 'Escape'){ inp.value = e.rollsActual || ''; inp.blur(); } };
+    inp.onchange = async () => {
+      const raw = inp.value.trim();
+      const n = raw === '' ? 0 : parseNum(raw);
+      if(raw !== '' && !(n > 0)){ alert('Please key in the number of rolls, e.g. 13'); inp.value = e.rollsActual || ''; return; }
+      const v = n > 0 ? String(Math.round(n * 100) / 100) : '';
+      if(v === String(e.rollsActual || '')){ inp.value = v; return; }
+      const ok = await recordListChange('Actual rolls of ' + entryName(e), [e.id], () => setDocTracking(e.id, 'trackRolls', 'rollsActual', v));
+      if(ok){ e.rollsActual = v; renderList(); }
+      else { alert("Couldn't save that — nothing was changed."); inp.value = e.rollsActual || ''; }
+    };
+    lab.appendChild(document.createTextNode('Actual '));
+    lab.appendChild(inp);
+    lab.appendChild(document.createTextNode(' rolls'));
+    el.appendChild(lab);
     return el;
   }
 
@@ -5022,7 +5063,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   function figuresFor(entries, month){
     const inM = (iso) => month === 'all' ? !!iso : monthOfISO(iso) === month;
     const money = entries.filter(isMoneyDoc);
-    const f = { quotedN:0, quotedV:0, wonN:0, wonV:0, cash:0, cashDep:0, cashBal:0, doneN:0, doneV:0, cohortN:0, cohortWon:0, quotedSf:0, wonSf:0, doneSf:0 };
+    const f = { quotedN:0, quotedV:0, wonN:0, wonV:0, cash:0, cashDep:0, cashBal:0, doneN:0, doneV:0, cohortN:0, cohortWon:0, quotedSf:0, wonSf:0, doneSf:0, actN:0, actRolls:0, actEst:0 };
     money.forEach(e => {
       const t = totalOf(e), p = payOf(e);
       if(inM(e.date)){
@@ -5036,6 +5077,9 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
         f.cash += bal; f.cashBal += bal;
       }
       if(statusBucket(e) === 'Completed' && inM(p.paidDate)){ f.doneN++; f.doneV += t; f.doneSf += sfOf(e); }
+      if(actualRollsOf(e) > 0 && inM(p.paidDate || p.depositDate || e.date)){
+        f.actN++; f.actRolls += actualRollsOf(e); f.actEst += rollsFor(sfOf(e));
+      }
     });
     return f;
   }
@@ -5131,6 +5175,10 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     h += sfRow('Quoted ' + (month === 'all' ? 'all time' : 'in ' + monthLabel(month)), f.quotedSf);
     h += sfRow('Accepted ' + (month === 'all' ? 'all time' : 'in ' + monthLabel(month)), f.wonSf);
     h += sfRow('Jobs still to do', a.toDoSf, a.toDoN + ' accepted, not completed' + (a.toDoNoSf ? ' (' + a.toDoNoSf + ' with no size)' : ''));
+    h += '<div class="bz-row static"><span>Actual rolls used</span><b>' + (f.actN ? rollsNumFmt(f.actRolls) + ' rolls' : '—') + '</b><small>' +
+      (f.actN ? 'Estimate for the same ' + f.actN + ' job' + (f.actN === 1 ? '' : 's') + ': ' + rollsNumFmt(f.actEst) + ' rolls' +
+        (f.actEst > 0 ? (Math.abs(f.actRolls - f.actEst) < 0.05 ? ' (same)' : ' (' + (f.actRolls > f.actEst ? '+' : '−') + rollsNumFmt(Math.abs(f.actRolls - f.actEst)) + ')') : '')
+        : 'Key in "Actual" rolls on a job to compare with the estimate') + '</small></div>';
     h += '</div>';
 
     // Last 6 months, ending at the chosen month
@@ -5719,7 +5767,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       if(t.deposit && normDocType(state.docType) === 'invoice') depSug = Math.round(t.deposit * 100) / 100;
     }catch(e){ /* ignore */ }
     const tr = state.tracking || {};
-    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), sf: sizeOfState(state), updatedAt: Date.now() };
+    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), sf: sizeOfState(state), rollsActual: tr.trackRolls || '', updatedAt: Date.now() };
   }
 
   async function deleteDoc(id, label){
