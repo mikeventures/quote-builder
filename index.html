@@ -87,6 +87,18 @@
   .list-header h1{ color:#f4f1ea; font-size:22px; margin:0; }
   .list-sub{ color:#9aa0a8; font-size:13px; margin:0; }
   .list-toolbar-row{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-top:12px; }
+  .list-search-row{ display:flex; align-items:center; gap:12px; margin-top:12px; max-width:760px; }
+  .ls-box{ position:relative; flex:1; min-width:0; display:flex; align-items:center; }
+  .list-search-row .ls-icon{ position:absolute; left:12px; font-size:14px; opacity:.6; pointer-events:none; }
+  .list-search-row input{ flex:1; min-width:0; font:inherit; font-size:14.5px; padding:11px 38px 11px 38px; border:1px solid #454c56; border-radius:6px; background:#fff; color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.15); }
+  .list-search-row input:focus{ outline:none; border-color:var(--amber); box-shadow:0 0 0 3px rgba(240,165,0,.25); }
+  .list-search-row input::-webkit-search-cancel-button{ display:none; }
+  .list-search-row .ls-clear{ position:absolute; right:6px; background:transparent; color:#8a9099; border:0; padding:4px 8px; font-size:14px; line-height:1; cursor:pointer; }
+  .list-search-row .ls-clear[hidden]{ display:none; }
+  .list-search-row .ls-count{ font-size:12px; color:#c7cbd1; white-space:nowrap; }
+  .list-search-row .ls-count:empty{ display:none; }
+  .status-filter.searching{ opacity:.45; }
+  mark.ls-hit{ background:#ffe08a; color:inherit; padding:0 1px; border-radius:2px; }
   .view-toggle{ display:flex; gap:4px; }
   .view-btn{ background:#2b3038; color:#c7cbd1; padding:7px 12px; font-size:12px; }
   .view-btn.active{ background:var(--amber); color:#1a1a1a; }
@@ -1020,6 +1032,14 @@
       </div>
       <div class="undo-note" id="listUndoNote" aria-live="polite"></div>
       <p class="list-sub" id="listSub">Saved automatically in this browser as you type. Nothing here is shared unless you send the file or the link.</p>
+      <div class="list-search-row" role="search">
+        <div class="ls-box">
+          <span class="ls-icon" aria-hidden="true">🔍</span>
+          <input type="search" id="listSearch" placeholder="Search name, quote / invoice no., phone, address…" aria-label="Search quotations" autocomplete="off">
+          <button type="button" class="ls-clear" id="listSearchClear" title="Clear search (Esc)" aria-label="Clear search" hidden>✕</button>
+        </div>
+        <span class="ls-count" id="listSearchCount"></span>
+      </div>
       <div class="list-toolbar-row">
         <div class="view-toggle">
           <button class="view-btn" id="gridViewBtn" title="Grid view">⊞ Grid</button>
@@ -4307,6 +4327,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       pay: payOfState(state),
       sf: sizeOfState(state),
       rollsActual: (state.tracking && state.tracking.trackRolls) || '',
+      phone: contactField(state, 'billPhone'),
+      addr: contactField(state, 'billAddr'),
       memRate: (state.tracking && state.tracking.trackMemRate) || '',
       workRate: (state.tracking && state.tracking.trackWorkRate) || '',
       updatedAt: Date.now()
@@ -4400,11 +4422,19 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     const { ok: loadOk, data: idx } = await loadIndexRaw();
     liveEntries = idx.filter(e => !e.deletedAt);
     if(!showingTrash && statusFilter !== 'all' && !STATUS_FILTERS.some(f => f[0] === statusFilter)) statusFilter = 'all';
-    const filtered = sortEntries(idx.filter(e => showingTrash ? !!e.deletedAt : (!e.deletedAt && matchesStatusFilter(e) && matchesMonthFilter(e))));
+    const searching = !!listSearchText();
+    const filtered = sortEntries(idx.filter(e => showingTrash ? (!!e.deletedAt && matchesSearch(e))
+      : (!e.deletedAt && (searching ? matchesSearch(e) : (matchesStatusFilter(e) && matchesMonthFilter(e))))));
     renderStatusFilter();
     renderBizPanel();
     updateListUndoButtons();
-    fillMissingSizes(liveEntries);
+    fillMissingSizes(idx);
+    const sfEl = document.getElementById('statusFilter');
+    if(sfEl) sfEl.classList.toggle('searching', searching && !showingTrash);
+    const cnt = document.getElementById('listSearchCount');
+    if(cnt) cnt.textContent = searching ? (filtered.length + ' found' + (showingTrash ? ' in Trash' : '')) : '';
+    const clr = document.getElementById('listSearchClear');
+    if(clr) clr.hidden = !searching;
 
     document.getElementById('listTitle').textContent = showingTrash ? 'Trash' : 'My Quotations';
     const modeNote = storageMode === 'local'
@@ -4444,7 +4474,9 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     }
 
     emptyEl.style.display = filtered.length ? 'none' : 'block';
-    emptyEl.textContent = showingTrash
+    emptyEl.textContent = searching
+      ? ('Nothing matches "' + listSearchText() + '"' + (showingTrash ? ' in Trash' : '') + '. Try part of the name, the quote number or the last digits of the phone.')
+      : showingTrash
       ? 'Trash is empty.'
       : (liveEntries.length && (statusFilter !== 'all' || listMonthFilter)
           ? 'Nothing matches this filter. Tap "All" to see every quotation.'
@@ -4642,7 +4674,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       b.setAttribute('aria-pressed', String(statusFilter === key));
       b.textContent = label;
       const c = document.createElement('span'); c.className = 'n'; c.textContent = n; b.appendChild(c);
-      b.onclick = () => { statusFilter = key; listMonthFilter = null; saveViewPrefs(); renderList(); };
+      b.onclick = () => { clearSearchBox(); statusFilter = key; listMonthFilter = null; saveViewPrefs(); renderList(); };
       box.appendChild(b);
     });
     if(listMonthFilter){
@@ -4871,20 +4903,74 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     const c = sfCache[e.id];
     return (c && c.u === e.updatedAt) ? c.sf : 0;
   }
+  // Phone and address for search. Entries saved before search existed don't carry them in the list
+  // index, so they're read once from the saved quotation into the same in-memory cache.
+  const CONTACT_DEFAULTS = { billPhone: '012-000 0000', billAddr: 'Client Address, Postcode, City' };
+  function contactField(state, id){
+    const v = String((state && state.fields && state.fields[id]) || '').replace(/\s+/g, ' ').trim();
+    return v === CONTACT_DEFAULTS[id] ? '' : v;
+  }
+  function contactOf(e){
+    const c = sfCache[e.id];
+    const cached = (c && c.u === e.updatedAt) ? c : {};
+    return { phone: typeof e.phone === 'string' ? e.phone : (cached.phone || ''), addr: typeof e.addr === 'string' ? e.addr : (cached.addr || '') };
+  }
+  function needsFill(e){ return (typeof e.sf !== 'number' || typeof e.phone !== 'string') && !(sfCache[e.id] && sfCache[e.id].u === e.updatedAt); }
   async function fillMissingSizes(entries){
     if(sfFilling) return;
-    const need = entries.filter(e => typeof e.sf !== 'number' && !(sfCache[e.id] && sfCache[e.id].u === e.updatedAt));
+    const need = entries.filter(needsFill);
     if(!need.length) return;
     sfFilling = true;
     let found = false;
     for(const e of need){
-      let sf = 0;
-      try{ const r = await storageAdapter.get(docKey(e.id), false); if(r && r.value) sf = sizeOfState(JSON.parse(r.value)); }catch(err){}
-      sfCache[e.id] = { u: e.updatedAt, sf };
-      if(sf > 0) found = true;
+      let sf = 0, phone = '', addr = '';
+      try{
+        const r = await storageAdapter.get(docKey(e.id), false);
+        if(r && r.value){ const st = JSON.parse(r.value); sf = sizeOfState(st); phone = contactField(st, 'billPhone'); addr = contactField(st, 'billAddr'); }
+      }catch(err){}
+      sfCache[e.id] = { u: e.updatedAt, sf, phone, addr };
+      if((sf > 0 && typeof e.sf !== 'number') || (listSearchText() && (phone || addr))) found = true;
     }
     sfFilling = false;
     if(found) renderList();
+  }
+
+  // ---------------- Search on My Quotations ----------------
+  // Matches customer name, quote / invoice number, phone (digits only, so 012-345 6789 = 0123456789),
+  // address, date, status and amount. Every word typed must match. While searching, the status and
+  // month filters are set aside so nothing is hidden by them.
+  function clearSearchBox(){ const el = document.getElementById('listSearch'); if(el) el.value = ''; }
+  function listSearchText(){ const el = document.getElementById('listSearch'); return el ? el.value.trim() : ''; }
+  function searchTokens(){ return listSearchText().toLowerCase().split(/\s+/).filter(Boolean); }
+  function matchesSearch(e){
+    const toks = searchTokens();
+    if(!toks.length) return true;
+    const ct = contactOf(e);
+    const hay = [e.client, e.docNo, ct.phone, ct.addr, e.date, e.result, e.total, e.originalQuoteNo].map(x => String(x || '')).join(' \u0001 ').toLowerCase();
+    const digits = String(ct.phone || '').replace(/\D/g, '');
+    return toks.every(t => {
+      if(hay.indexOf(t) > -1) return true;
+      const td = t.replace(/\D/g, '');
+      return td.length >= 3 && td.length === t.replace(/[\s\-+()]/g, '').length && digits.indexOf(td) > -1;
+    });
+  }
+  // Highlight matched words in a plain-text element (client name, doc number).
+  function markHits(el){
+    const toks = searchTokens();
+    if(!el || !toks.length) return;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const re = new RegExp('(' + toks.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+    nodes.forEach(n => {
+      if(!re.test(n.nodeValue)) return; re.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      n.nodeValue.split(re).forEach((part, i) => {
+        if(!part) return;
+        if(i % 2){ const m = document.createElement('mark'); m.className = 'ls-hit'; m.textContent = part; frag.appendChild(m); }
+        else frag.appendChild(document.createTextNode(part));
+      });
+      n.parentNode.replaceChild(frag, n);
+    });
   }
   function actualRollsOf(e){ const n = parseNum(String((e && e.rollsActual) || '')); return n > 0 ? n : 0; }
   function rollsNumFmt(n){ return (Math.round(n * 10) / 10).toLocaleString('en-US', { maximumFractionDigits:1 }); }
@@ -5368,12 +5454,14 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       renderList();
     });
     panel.querySelectorAll('.bz-fig').forEach(b => b.onclick = () => {
+      clearSearchBox();
       const kind = b.getAttribute('data-kind');
       listMonthFilter = (listMonthFilter && listMonthFilter.kind === kind && listMonthFilter.month === month) ? null : { month, kind };
       if(listMonthFilter){ statusFilter = 'all'; saveViewPrefs(); }
       renderList();
     });
     panel.querySelectorAll('.bz-row[data-filter]').forEach(b => b.onclick = () => {
+      clearSearchBox();
       const k = b.getAttribute('data-filter');
       statusFilter = statusFilter === k ? 'all' : k;
       listMonthFilter = null;
@@ -5409,6 +5497,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       '<div class="quote-card-updated"></div>';
     main.querySelector('.quote-card-title').innerHTML = typeBadgeHTML(entry.docType) + (entry.docNo || 'Untitled');
     main.querySelector('.quote-card-sub').textContent = entry.client || '';
+    markHits(main.querySelector('.quote-card-title')); markHits(main.querySelector('.quote-card-sub'));
     main.querySelector('.quote-card-meta span').textContent = entry.date || '';
     main.querySelector('.quote-card-meta .amt').textContent = entry.total || '';
     if(entry.balance && !showingTrash){
@@ -5492,6 +5581,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     updEl.textContent = showingTrash ? ('Deleted ' + timeAgo(entry.deletedAt).replace(/^Updated /, '')) : timeAgo(entry.updatedAt);
 
     const clickToOpen = showingTrash ? () => toggleTrashSelect(entry.id) : () => openDoc(entry.id);
+    markHits(clientEl); markHits(titleEl);
     [clientEl, titleEl, dateEl, amtEl, updEl].forEach(el => { el.onclick = clickToOpen; });
     row.appendChild(clientEl); row.appendChild(titleEl); row.appendChild(dateEl); row.appendChild(amtEl);
     if(showingTrash){ const pc = document.createElement('span'); pc.className = 'pay-cell'; pc.innerHTML = '<span></span><span></span>'; row.appendChild(pc); }
@@ -5564,6 +5654,26 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     selectedTrashIds = new Set();
     renderList();
   });
+  (function(){
+    const inp = document.getElementById('listSearch');
+    let t = null;
+    inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => renderList(), 140); });
+    inp.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if(e.key === 'Escape'){ inp.value = ''; renderList(); }
+      if(e.key === 'Enter'){ clearTimeout(t); renderList(); }
+    });
+    document.getElementById('listSearchClear').addEventListener('click', () => { inp.value = ''; renderList(); inp.focus(); });
+    // "/" jumps to the search box on the main page, like most web apps
+    document.addEventListener('keydown', (e) => {
+      if(e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const b = document.body;
+      if(!b.classList.contains('view-list') || b.classList.contains('view-cases') || payPopEl) return;
+      const tg = e.target;
+      if(tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
+      e.preventDefault(); inp.focus(); inp.select();
+    });
+  })();
   document.getElementById('listUndoBtn').addEventListener('click', () => listUndo());
   document.getElementById('listRedoBtn').addEventListener('click', () => listRedo());
   document.addEventListener('keydown', (e) => {
@@ -5925,7 +6035,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       if(t.deposit && normDocType(state.docType) === 'invoice') depSug = Math.round(t.deposit * 100) / 100;
     }catch(e){ /* ignore */ }
     const tr = state.tracking || {};
-    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), sf: sizeOfState(state), rollsActual: tr.trackRolls || '', memRate: tr.trackMemRate || '', workRate: tr.trackWorkRate || '', updatedAt: Date.now() };
+    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), sf: sizeOfState(state), rollsActual: tr.trackRolls || '', phone: contactField(state, 'billPhone'), addr: contactField(state, 'billAddr'), memRate: tr.trackMemRate || '', workRate: tr.trackWorkRate || '', updatedAt: Date.now() };
   }
 
   async function deleteDoc(id, label){
