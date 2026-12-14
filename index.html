@@ -137,7 +137,7 @@
   .quote-list.list-mode{ display:flex; flex-direction:column; gap:0; background:#fff; border-radius:6px; overflow:hidden; box-shadow:0 6px 20px rgba(0,0,0,.25); }
   .quote-row-header, .quote-row{
     display:grid;
-    grid-template-columns: 22px 1.4fr 1fr 0.85fr 0.85fr 0.85fr 130px auto;
+    grid-template-columns: 22px 1.35fr 1fr 0.75fr 0.85fr 0.95fr 0.95fr 0.75fr 130px auto;
     align-items:center; gap:10px; padding:11px 14px;
   }
   .quote-row-header{ background:#f3f4f6; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); font-weight:700; }
@@ -150,7 +150,11 @@
   .quote-row-actions button{ padding:5px 9px; font-size:11px; }
   @media (max-width:760px){
     /* Status stays visible on narrow screens — updating it on the phone is the whole point */
-    .quote-row-header, .quote-row{ grid-template-columns: 20px 1.3fr 1fr 0.8fr 104px auto; }
+    .quote-row-header, .quote-row{ grid-template-columns: 20px 1.2fr 0.9fr 0.8fr 0.95fr 104px auto; }
+    .quote-row .pay-cell{ display:flex; flex-direction:column; gap:2px; }
+    .quote-row .pay-btn .pl{ display:block; }
+    .quote-row-header .col-pay-wide{ display:none; }
+    .quote-row-header .col-pay-narrow{ display:block !important; }
     .quote-row-header .col-date, .quote-row .col-date,
     .quote-row-header .col-updated, .quote-row .col-updated{ display:none; }
   }
@@ -766,6 +770,79 @@
   .pdf-render .terms-section{ font-size:12.5px !important; }
   .pdf-render .head-cell{ font-size:10.5px !important; }
 
+  /* ---------- Money columns + business figures panel (list page) ---------- */
+  .list-wrap{ max-width:1500px; }
+  .list-body{ display:flex; flex-direction:column; gap:16px; }
+  .list-main{ min-width:0; }
+  .biz-panel{ order:-1; }
+  @media (min-width:1200px){
+    .list-body{ display:grid; grid-template-columns:minmax(0, 1fr) 330px; gap:20px; align-items:start; }
+    .biz-panel{ order:0; position:sticky; top:72px; max-height:calc(100vh - 90px); overflow:auto; }
+  }
+  .biz-panel{ background:#262b32; border:1px solid #3a4048; border-radius:6px; color:#e7e5df; padding:12px; }
+  .bz-toggle{ width:100%; display:flex; justify-content:space-between; align-items:center; background:transparent; color:#f4f1ea; padding:2px 2px 6px; font-size:14px; font-weight:800; }
+  .bz-body[hidden]{ display:none; }
+  .bz-month{ display:flex; gap:6px; align-items:center; margin:4px 0 10px; }
+  .bz-month select{ flex:1; background:#1e2229; color:#f4f1ea; border:1px solid #454c56; border-radius:3px; padding:7px 8px; font-size:13px; font-weight:700; font-family:inherit; }
+  .bz-step{ padding:6px 11px; font-size:15px; line-height:1; }
+  .bz-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .bz-fig{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; background:#1e2229; border:1px solid #3a4048; border-left:3px solid #888; color:#e7e5df; padding:9px 10px; border-radius:4px; font-weight:600; }
+  .bz-fig:hover{ background:#2f353e; }
+  .bz-fig.active{ outline:2px solid var(--amber); outline-offset:-1px; }
+  .bz-fig .l{ font-size:11px; color:#9aa0a8; text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
+  .bz-fig .v{ font-size:17px; font-weight:800; color:#f4f1ea; white-space:nowrap; }
+  .bz-fig .s{ font-size:10.5px; color:#9aa0a8; font-weight:500; line-height:1.3; }
+  .bz-fig.q{ border-left-color:#8a94a3; } .bz-fig.w{ border-left-color:#5b8def; }
+  .bz-fig.c{ border-left-color:#3fae68; } .bz-fig.d{ border-left-color:var(--amber); }
+  .bz-line{ font-size:12px; color:#c7cbd1; margin:10px 2px 2px; line-height:1.4; }
+  .bz-line b{ color:#f4f1ea; }
+  .bz-sec{ font-size:11px; color:#9aa0a8; text-transform:uppercase; letter-spacing:.05em; font-weight:800; margin:14px 2px 6px; }
+  .bz-rows{ display:flex; flex-direction:column; gap:6px; }
+  .bz-row{ display:grid; grid-template-columns:1fr auto; gap:0 8px; text-align:left; background:#1e2229; border:1px solid #3a4048; color:#e7e5df; padding:8px 10px; border-radius:4px; font-size:12.5px; font-weight:600; }
+  button.bz-row:hover{ background:#2f353e; }
+  .bz-row.active{ outline:2px solid var(--amber); outline-offset:-1px; }
+  .bz-row b{ color:#f4f1ea; font-size:13.5px; }
+  .bz-row b.o{ color:#f0a56a; }
+  .bz-row small{ grid-column:1 / -1; color:#9aa0a8; font-size:10.5px; font-weight:500; }
+  .bz-row.warn{ border-color:#6b4a2a; }
+  .bz-row.warn span{ color:#f0c58a; }
+  .bz-trend{ width:100%; border-collapse:collapse; font-size:12px; }
+  .bz-trend th{ text-align:right; color:#9aa0a8; font-weight:700; font-size:10.5px; text-transform:uppercase; padding:4px 4px; border-bottom:1px solid #3a4048; }
+  .bz-trend td{ text-align:right; padding:6px 4px; border-bottom:1px solid #30353d; white-space:nowrap; }
+  .bz-trend th:first-child, .bz-trend td:first-child{ text-align:left; }
+  .bz-trend tr[data-month]{ cursor:pointer; }
+  .bz-trend tr[data-month]:hover td{ background:#2f353e; }
+  .bz-trend tr.sel td{ color:#1a1a1a; background:var(--amber); font-weight:700; }
+  .bz-note{ font-size:10.5px; color:#8a9099; margin-top:10px; line-height:1.4; }
+  .sf-chip.mf{ background:#3a4048; color:#f4f1ea; }
+
+  /* Deposit / Full paid buttons */
+  .pay-cell{ display:contents; }
+  .pay-btn{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; background:transparent; border:1px dashed transparent; padding:4px 6px; border-radius:3px; text-align:left; font-weight:600; color:var(--ink); min-width:0; }
+  .pay-btn:hover:not(:disabled){ border-color:#c9ced4; background:#f6f7f8; }
+  .pay-btn b{ font-size:12.5px; white-space:nowrap; }
+  .pay-btn.full.set b{ color:#1d7a3e; }
+  .pay-btn small{ font-size:10.5px; color:var(--ink-soft); font-weight:500; }
+  .pay-btn .empty{ color:#b7bbc0; font-size:12px; }
+  .pay-btn .owing{ color:#c2560c; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .pay-btn .pl{ display:none; font-style:normal; font-size:9.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); font-weight:700; }
+  .quote-card .pay-cell{ display:flex; gap:6px; margin-top:2px; }
+  .quote-card .pay-btn{ flex:1; border:1px solid var(--line); padding:6px 8px; }
+  .quote-card .pay-btn .pl{ display:block; }
+
+  .pay-pop-back{ position:fixed; inset:0; z-index:200; background:rgba(10,12,15,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .pay-pop{ background:#fff; color:var(--ink); border-radius:8px; width:min(380px, 100%); padding:16px; box-shadow:0 18px 50px rgba(0,0,0,.45); display:flex; flex-direction:column; gap:10px; }
+  .pay-pop-title{ font-weight:800; font-size:15px; }
+  .pay-pop-sub{ font-size:12px; color:var(--ink-soft); margin-top:-6px; }
+  .pay-pop label{ display:flex; flex-direction:column; gap:4px; font-size:11.5px; font-weight:700; color:var(--ink-soft); }
+  .pay-pop input{ font:inherit; font-size:15px; padding:9px 10px; border:1px solid var(--line); border-radius:3px; color:var(--ink); }
+  .pay-pop input:focus{ outline:2px solid var(--amber); outline-offset:0; }
+  .pay-pop-quick{ display:flex; gap:6px; flex-wrap:wrap; }
+  .pay-pop-quick .sf-chip{ background:var(--amber-tint); color:#8a5a15; }
+  .pay-pop-msg{ color:var(--danger); font-size:12px; min-height:0; }
+  .pay-pop-msg:empty{ display:none; }
+  .pay-pop-actions{ display:flex; gap:8px; align-items:center; }
+
   /* ---------- Main tabs: Quotations | Cases ---------- */
   body.view-editor .tabs-only{ display:none !important; }
   body:not(.view-cases) .cases-only{ display:none !important; }
@@ -901,8 +978,13 @@
       </div>
       <div class="status-filter" id="statusFilter" role="group" aria-label="Filter by status"></div>
     </div>
-    <div class="list-empty" id="listEmpty" style="display:none">No quotations yet — click "+ New Quotation" above to start your first one.</div>
-    <div class="quote-list" id="quoteList"></div>
+    <div class="list-body">
+      <div class="list-main">
+        <div class="list-empty" id="listEmpty" style="display:none">No quotations yet — click "+ New Quotation" above to start your first one.</div>
+        <div class="quote-list" id="quoteList"></div>
+      </div>
+      <aside class="biz-panel no-print" id="bizPanel" aria-label="Business figures"></aside>
+    </div>
   </div>
 
   <div class="cases-wrap cases-only no-print" id="casesView">
@@ -3964,6 +4046,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // ---------------- Convert Quotation → Invoice ----------------
   let docType = 'quotation';
   let originalQuoteNo = '';
+  let currentPayments = {};   // money received, edited from the list page; kept through editor saves
   function updateConvertButtonUI(){
     const btn = document.getElementById('convertInvoiceBtn');
     document.body.classList.toggle('proposal-mode', docType === 'proposal');
@@ -4136,6 +4219,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       followUp: (state.tracking && state.tracking.trackFollowUp) || '',
       total: state.docType === 'proposal' ? '' : document.getElementById('grandTotal').textContent,
       balance: (normDocType(state.docType) === 'invoice' && computeTotals().deposit) ? document.getElementById('balanceVal').textContent : '',
+      depSug: (normDocType(state.docType) === 'invoice' && computeTotals().deposit) ? Math.round(computeTotals().deposit * 100) / 100 : undefined,
+      pay: payOfState(state),
       updatedAt: Date.now()
     };
   }
@@ -4226,8 +4311,9 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     const { ok: loadOk, data: idx } = await loadIndexRaw();
     liveEntries = idx.filter(e => !e.deletedAt);
     if(!showingTrash && statusFilter !== 'all' && !STATUS_FILTERS.some(f => f[0] === statusFilter)) statusFilter = 'all';
-    const filtered = sortEntries(idx.filter(e => showingTrash ? !!e.deletedAt : (!e.deletedAt && matchesStatusFilter(e))));
+    const filtered = sortEntries(idx.filter(e => showingTrash ? !!e.deletedAt : (!e.deletedAt && matchesStatusFilter(e) && matchesMonthFilter(e))));
     renderStatusFilter();
+    renderBizPanel();
 
     document.getElementById('listTitle').textContent = showingTrash ? 'Trash' : 'My Quotations';
     const modeNote = storageMode === 'local'
@@ -4269,7 +4355,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     emptyEl.style.display = filtered.length ? 'none' : 'block';
     emptyEl.textContent = showingTrash
       ? 'Trash is empty.'
-      : (liveEntries.length && statusFilter !== 'all'
+      : (liveEntries.length && (statusFilter !== 'all' || listMonthFilter)
           ? 'Nothing matches this filter. Tap "All" to see every quotation.'
           : 'No quotations yet — click "+ New Quotation" above to start your first one.');
 
@@ -4278,7 +4364,9 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       header.className = 'quote-row-header';
       header.innerHTML =
         '<span></span><span>Customer</span><span>Quote / Invoice No.</span>' +
-        '<span class="col-date">Date</span><span>Total</span><span class="col-updated">Updated</span>' +
+        '<span class="col-date">Date</span><span>Total</span>' +
+        '<span class="col-pay-wide">Deposit</span><span class="col-pay-wide">Full paid</span><span class="col-pay-narrow" style="display:none">Paid</span>' +
+        '<span class="col-updated">Updated</span>' +
         '<span>Status</span><span></span>';
       listEl.appendChild(header);
     }
@@ -4339,7 +4427,11 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     async function commit(value){
       if(value === String(entry.result || '').trim()) return true;
       const saved = await setDocStatus(entry.id, value);
-      if(saved){ entry.result = value; renderStatusFilter(); if(entry._refreshDue) entry._refreshDue(); }
+      if(saved){
+        entry.result = value;
+        if(await autoFillForStatus(entry, value)){ renderList(); return true; }
+        renderStatusFilter(); renderBizPanel(); if(entry._refreshDue) entry._refreshDue();
+      }
       else alert("Couldn't save that status — nothing was changed.");
       return saved;
     }
@@ -4417,7 +4509,18 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
 
   // ---------------- Status filter + follow-up dates ----------------
   const STATUS_FILTERS = [['all','All'], ['Pending','Pending'], ['Deposit paid','Deposit paid'], ['Completed','Completed'],
-    ['__other','Others'], ['__none','No status'], ['__due','⏰ Follow-up due']];
+    ['__other','Others'], ['__none','No status'], ['__due','⏰ Follow-up due'],
+    ['__owing','💰 Balance owing'], ['__nopay','⚠ No amount keyed in'], ['__open','Open quotations']];
+  // Chips that only show when something matches (or they're the active filter)
+  const HIDE_WHEN_EMPTY = ['__none', '__owing', '__nopay', '__open'];
+  function matchesKey(e, key){
+    if(key === 'all') return true;
+    if(key === '__due') return isFollowUpDue(e);
+    if(key === '__owing') return owingOf(e) > 0;
+    if(key === '__nopay') return missingAmount(e);
+    if(key === '__open') return isMoneyDoc(e) && !isAccepted(e) && !isClosedLost(e) && statusBucket(e) !== '__none';
+    return statusBucket(e) === key;
+  }
   function todayISO(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
   function statusBucket(e){
     const v = String(e.result || '').trim();
@@ -4429,29 +4532,33 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   function isFollowUpDue(e){
     return !!e.followUp && e.followUp <= todayISO() && !/^(completed|rejected|cancelled)$/i.test(String(e.result || '').trim());
   }
-  function matchesStatusFilter(e){
-    if(statusFilter === 'all') return true;
-    if(statusFilter === '__due') return isFollowUpDue(e);
-    return statusBucket(e) === statusFilter;
-  }
+  function matchesStatusFilter(e){ return matchesKey(e, statusFilter); }
   function renderStatusFilter(){
     const box = document.getElementById('statusFilter');
     box.style.display = showingTrash ? 'none' : 'flex';
     box.innerHTML = '';
     if(showingTrash) return;
     STATUS_FILTERS.forEach(([key, label]) => {
-      const n = key === 'all' ? liveEntries.length
-        : liveEntries.filter(e => key === '__due' ? isFollowUpDue(e) : statusBucket(e) === key).length;
-      if(key === '__none' && !n && statusFilter !== key) return;
+      const n = key === 'all' ? liveEntries.length : liveEntries.filter(e => matchesKey(e, key)).length;
+      if(HIDE_WHEN_EMPTY.indexOf(key) > -1 && !n && statusFilter !== key) return;
+      if(key === '__open' && statusFilter !== key) return;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sf-chip' + (statusFilter === key ? ' active' : '') + (key === '__due' && n ? ' due' : '');
       b.setAttribute('aria-pressed', String(statusFilter === key));
       b.textContent = label;
       const c = document.createElement('span'); c.className = 'n'; c.textContent = n; b.appendChild(c);
-      b.onclick = () => { statusFilter = key; saveViewPrefs(); renderList(); };
+      b.onclick = () => { statusFilter = key; listMonthFilter = null; saveViewPrefs(); renderList(); };
       box.appendChild(b);
     });
+    if(listMonthFilter){
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'sf-chip mf active';
+      b.textContent = MONTH_FILTER_LABEL[listMonthFilter.kind] + ' · ' + monthLabel(listMonthFilter.month) + '  ✕';
+      b.title = 'Showing jobs from the figures panel — tap to clear';
+      b.onclick = () => { listMonthFilter = null; renderList(); };
+      box.appendChild(b);
+    }
   }
   function buildFollowUpInput(entry, onDueChange){
     const wrap = document.createElement('label');
@@ -4482,6 +4589,385 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     return wrap;
   }
   function dueBadge(){ const b = document.createElement('span'); b.className = 'fu-due-badge'; b.textContent = 'Follow up'; return b; }
+
+  // ---------------- Money tracking on the list: deposit, full paid, monthly figures ----------------
+  // Stored per document as state.payments = { deposit, depositDate, paid, paidDate } and copied to
+  // the index entry as entry.pay, the same way status lives in both places. "paid" is the full
+  // amount received for the job (deposit included), so received = paid if keyed in, else deposit.
+  const BZ_MONTH_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const BZ_MONTH_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let bizMonth = null;          // 'YYYY-MM' or 'all'; null = this month
+  let listMonthFilter = null;   // { month, kind } set by tapping a figure in the panel
+  let bizPanelOpen = true;
+  try{ bizPanelOpen = localStorage.getItem('qb_bizPanelOpen') !== '0'; }catch(e){}
+
+  function payOfState(state){
+    const p = state && state.payments;
+    if(!p) return undefined;
+    const out = {};
+    if(Number(p.deposit) > 0){ out.deposit = Number(p.deposit); out.depositDate = p.depositDate || ''; }
+    if(Number(p.paid) > 0){ out.paid = Number(p.paid); out.paidDate = p.paidDate || ''; }
+    return Object.keys(out).length ? out : undefined;
+  }
+  function moneyNum(v){
+    if(typeof v === 'number') return isFinite(v) ? v : 0;
+    const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+  function rmFmt(n){ return 'RM ' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+  function rmShort(n){
+    n = Number(n) || 0;
+    if(Math.abs(n) >= 100000) return 'RM ' + (n/1000).toLocaleString('en-US', { maximumFractionDigits:0 }) + 'k';
+    return 'RM ' + n.toLocaleString('en-US', { maximumFractionDigits:0 });
+  }
+  function ddmm(iso){ if(!iso) return ''; const p = iso.split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0].slice(2)) : iso; }
+  function monthOfISO(iso){ return /^\d{4}-\d{2}/.test(iso || '') ? iso.slice(0, 7) : ''; }
+  function monthLabel(key, long){
+    if(key === 'all') return 'All time';
+    const [y, m] = key.split('-');
+    return (long ? BZ_MONTH_LONG : BZ_MONTH_SHORT)[parseInt(m, 10) - 1] + ' ' + y;
+  }
+  function addMonths(key, n){
+    let [y, m] = key.split('-').map(Number);
+    m += n; while(m < 1){ m += 12; y--; } while(m > 12){ m -= 12; y++; }
+    return y + '-' + String(m).padStart(2, '0');
+  }
+
+  function totalOf(e){ return normDocType(e.docType) === 'proposal' ? 0 : moneyNum(e.total); }
+  function isMoneyDoc(e){ return normDocType(e.docType) !== 'proposal' && moneyNum(e.total) > 0; }
+  function payOf(e){ return e.pay || {}; }
+  function receivedOf(e){ const p = payOf(e); return p.paid > 0 ? p.paid : (p.deposit > 0 ? p.deposit : 0); }
+  function isClosedLost(e){ return /^(rejected|cancelled|canceled|lost)/i.test(String(e.result || '').trim()); }
+  // Accepted by the client: status says so, or money has come in.
+  function isAccepted(e){
+    const b = statusBucket(e);
+    return b === 'Deposit paid' || b === 'Completed' || receivedOf(e) > 0;
+  }
+  function owingOf(e){ return isAccepted(e) ? Math.max(0, Math.round((totalOf(e) - receivedOf(e)) * 100) / 100) : 0; }
+  function isFullyPaid(e){ const p = payOf(e); return p.paid > 0 && owingOf(e) === 0; }
+  function missingAmount(e){
+    const b = statusBucket(e);
+    return (b === 'Deposit paid' || b === 'Completed') && receivedOf(e) === 0 && totalOf(e) > 0;
+  }
+  // The suggested deposit: the invoice's own deposit if it has one, else 50% of the total.
+  function depositSuggestion(e){
+    if(e.depSug > 0) return e.depSug;
+    return Math.round(totalOf(e) * 50) / 100;
+  }
+  function wonDate(e){ const p = payOf(e); return p.depositDate || p.paidDate || ''; }
+
+  async function setDocPayments(id, pay){
+    try{
+      const res = await storageAdapter.get(docKey(id), false);
+      if(!res || !res.value) return false;
+      const state = JSON.parse(res.value);
+      state.payments = Object.assign({}, pay);
+      await storageAdapter.set(docKey(id), JSON.stringify(state), false);
+      const idx = await loadIndex();
+      const i = idx.findIndex(e => e.id === id);
+      if(i > -1){ idx[i].pay = payOfState(state); await saveIndex(idx); }
+      return true;
+    }catch(err){
+      console.error('Payment update failed', err);
+      return false;
+    }
+  }
+
+  // Picking "Deposit paid" or "Completed" fills in the money, if it isn't keyed in yet.
+  async function autoFillForStatus(entry, value){
+    const v = String(value || '').trim().toLowerCase();
+    const p = Object.assign({}, payOf(entry));
+    const total = totalOf(entry);
+    if(!(total > 0)) return false;
+    let changed = false;
+    if(v === 'deposit paid' && !(p.deposit > 0) && !(p.paid > 0)){
+      p.deposit = depositSuggestion(entry); p.depositDate = todayISO(); changed = true;
+    }else if(v === 'completed' && !(p.paid > 0)){
+      p.paid = total; p.paidDate = todayISO(); changed = true;
+    }
+    if(!changed) return false;
+    if(await setDocPayments(entry.id, p)){ entry.pay = p; return true; }
+    return false;
+  }
+
+  // ----- The two money buttons shown on every row / card -----
+  function buildPayCell(entry){
+    const cell = document.createElement('span');
+    cell.className = 'pay-cell';
+    cell.onclick = (e) => e.stopPropagation();
+    const p = payOf(entry);
+    const total = totalOf(entry);
+    const mk = (kind) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pay-btn ' + kind;
+      const amt = kind === 'dep' ? p.deposit : p.paid;
+      const date = kind === 'dep' ? p.depositDate : p.paidDate;
+      let html = '<i class="pl">' + (kind === 'dep' ? 'Deposit' : 'Full paid') + '</i>';
+      if(amt > 0){
+        html += '<b>' + rmFmt(amt) + '</b>' + (date ? '<small>' + ddmm(date) + '</small>' : '');
+        b.classList.add('set');
+      }else if(kind === 'full' && owingOf(entry) > 0){
+        html += '<span class="owing">Owing ' + rmFmt(owingOf(entry)) + '</span>';
+      }else if(kind === 'dep' && missingAmount(entry)){
+        html += '<span class="owing">+ Key in</span>';
+      }else{
+        html += '<span class="empty">—</span>';
+      }
+      b.innerHTML = html;
+      b.title = (kind === 'dep' ? 'Deposit received' : 'Full amount received for the job') + ' — tap to key in or change';
+      if(!isMoneyDoc(entry) || !(total > 0)){ b.disabled = true; b.title = 'No total on this document'; }
+      b.onclick = (e) => { e.stopPropagation(); openPayEditor(entry, kind); };
+      return b;
+    };
+    cell.appendChild(mk('dep'));
+    cell.appendChild(mk('full'));
+    return cell;
+  }
+
+  // ----- Small editor for one amount + date -----
+  let payPopEl = null;
+  function openPayEditor(entry, kind){
+    if(payPopEl) payPopEl.remove();
+    const p = Object.assign({}, payOf(entry));
+    const total = totalOf(entry);
+    const isDep = kind === 'dep';
+    const curAmt = isDep ? p.deposit : p.paid;
+    const curDate = isDep ? p.depositDate : p.paidDate;
+    const wrap = document.createElement('div');
+    wrap.className = 'pay-pop-back no-print';
+    wrap.innerHTML =
+      '<div class="pay-pop" role="dialog" aria-modal="true">' +
+        '<div class="pay-pop-title"></div>' +
+        '<div class="pay-pop-sub"></div>' +
+        '<label>Amount (RM)<input type="text" inputmode="decimal" class="pp-amt" placeholder="0.00"></label>' +
+        '<label>Date received<input type="date" class="pp-date"></label>' +
+        '<div class="pay-pop-quick"></div>' +
+        '<div class="pay-pop-msg"></div>' +
+        '<div class="pay-pop-actions">' +
+          '<button type="button" class="btn-danger pp-clear">Clear</button>' +
+          '<span style="flex:1"></span>' +
+          '<button type="button" class="btn-ghost pp-cancel">Cancel</button>' +
+          '<button type="button" class="btn-primary pp-save">Save</button>' +
+        '</div>' +
+      '</div>';
+    wrap.querySelector('.pay-pop-title').textContent = (isDep ? 'Deposit received' : 'Full amount paid') + ' — ' + (entry.client || entry.docNo || '');
+    wrap.querySelector('.pay-pop-sub').textContent = (entry.docNo || '') + ' · Total ' + rmFmt(total) +
+      (isDep ? '' : (p.deposit > 0 ? ' · Deposit ' + rmFmt(p.deposit) + ' already in' : ''));
+    const amt = wrap.querySelector('.pp-amt');
+    const date = wrap.querySelector('.pp-date');
+    const msg = wrap.querySelector('.pay-pop-msg');
+    amt.value = curAmt > 0 ? curAmt.toFixed(2) : '';
+    date.value = curDate || '';
+    const quick = wrap.querySelector('.pay-pop-quick');
+    const addQuick = (label, val) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sf-chip';
+      b.textContent = label + ' ' + rmFmt(val);
+      b.onclick = () => { amt.value = val.toFixed(2); if(!date.value) date.value = todayISO(); amt.focus(); };
+      quick.appendChild(b);
+    };
+    if(isDep){
+      if(entry.depSug > 0 && Math.abs(entry.depSug - total / 2) > 0.005) addQuick('Invoice deposit', entry.depSug);
+      addQuick('50%', Math.round(total * 50) / 100);
+    }else{
+      addQuick('Full total', total);
+    }
+    wrap.querySelector('.pp-clear').style.display = curAmt > 0 ? '' : 'none';
+    const close = () => { wrap.remove(); payPopEl = null; document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } else if(e.key === 'Enter' && e.target !== date){ e.preventDefault(); save(); } };
+    async function store(next){
+      wrap.querySelectorAll('button').forEach(b => b.disabled = true);
+      const ok = await setDocPayments(entry.id, next);
+      if(!ok){ msg.textContent = "Couldn't save — nothing was changed."; wrap.querySelectorAll('button').forEach(b => b.disabled = false); return; }
+      entry.pay = next;
+      // Keying in a deposit means the client accepted: move a blank/Pending status to "Deposit paid"
+      // (same rule the editor uses for an invoice with a deposit).
+      if(isDep && next.deposit > 0){
+        const cur = String(entry.result || '').trim().toLowerCase();
+        if((cur === '' || cur === 'pending') && await setDocStatus(entry.id, 'Deposit paid')) entry.result = 'Deposit paid';
+      }
+      close();
+      renderList();
+    }
+    async function save(){
+      const raw = amt.value.trim();
+      const n = raw === '' ? 0 : moneyNum(raw);
+      if(raw !== '' && (!(n >= 0) || /[^0-9.,\s]/.test(raw.replace(/^RM\s*/i, '')))){ msg.textContent = 'Please key in a number, e.g. 3890.50'; return; }
+      const next = Object.assign({}, p);
+      if(isDep){
+        if(n > 0){ next.deposit = Math.round(n * 100) / 100; next.depositDate = date.value || todayISO(); }
+        else { delete next.deposit; delete next.depositDate; }
+      }else{
+        if(n > 0){ next.paid = Math.round(n * 100) / 100; next.paidDate = date.value || todayISO(); }
+        else { delete next.paid; delete next.paidDate; }
+      }
+      await store(next);
+    }
+    wrap.querySelector('.pp-save').onclick = save;
+    wrap.querySelector('.pp-cancel').onclick = close;
+    wrap.querySelector('.pp-clear').onclick = () => {
+      const next = Object.assign({}, p);
+      if(isDep){ delete next.deposit; delete next.depositDate; } else { delete next.paid; delete next.paidDate; }
+      store(next);
+    };
+    wrap.onclick = (e) => { if(e.target === wrap) close(); };
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(wrap);
+    payPopEl = wrap;
+    setTimeout(() => { amt.focus(); amt.select(); }, 30);
+  }
+
+  // ----- Figures -----
+  function figuresFor(entries, month){
+    const inM = (iso) => month === 'all' ? !!iso : monthOfISO(iso) === month;
+    const money = entries.filter(isMoneyDoc);
+    const f = { quotedN:0, quotedV:0, wonN:0, wonV:0, cash:0, cashDep:0, cashBal:0, doneN:0, doneV:0, cohortN:0, cohortWon:0 };
+    money.forEach(e => {
+      const t = totalOf(e), p = payOf(e);
+      if(inM(e.date)){
+        f.quotedN++; f.quotedV += t;
+        f.cohortN++; if(isAccepted(e)) f.cohortWon++;
+      }
+      if(isAccepted(e) && inM(wonDate(e))){ f.wonN++; f.wonV += t; }
+      if(p.deposit > 0 && inM(p.depositDate)){ f.cash += p.deposit; f.cashDep += p.deposit; }
+      if(p.paid > 0 && inM(p.paidDate)){
+        const bal = Math.max(0, p.paid - (p.deposit > 0 ? p.deposit : 0));
+        f.cash += bal; f.cashBal += bal;
+      }
+      if(statusBucket(e) === 'Completed' && inM(p.paidDate)){ f.doneN++; f.doneV += t; }
+    });
+    return f;
+  }
+  function allTimeFigures(entries){
+    const money = entries.filter(isMoneyDoc);
+    const owing = money.filter(e => owingOf(e) > 0);
+    const open = money.filter(e => !isAccepted(e) && !isClosedLost(e) && statusBucket(e) !== '__none');
+    const missing = money.filter(missingAmount);
+    const accepted = money.filter(isAccepted);
+    return {
+      owingN: owing.length, owingV: owing.reduce((a, e) => a + owingOf(e), 0),
+      openN: open.length, openV: open.reduce((a, e) => a + totalOf(e), 0),
+      missingN: missing.length,
+      acceptedV: accepted.reduce((a, e) => a + totalOf(e), 0),
+      receivedV: accepted.reduce((a, e) => a + receivedOf(e), 0)
+    };
+  }
+  function monthsInData(entries){
+    const set = new Set([todayISO().slice(0, 7)]);
+    entries.forEach(e => {
+      const p = payOf(e);
+      [e.date, p.depositDate, p.paidDate].forEach(d => { const m = monthOfISO(d); if(m) set.add(m); });
+    });
+    return Array.from(set).sort().reverse();
+  }
+
+  function matchesMonthFilter(e){
+    if(!listMonthFilter) return true;
+    const { month, kind } = listMonthFilter;
+    const inM = (iso) => month === 'all' ? !!iso : monthOfISO(iso) === month;
+    const p = payOf(e);
+    if(kind === 'quoted') return isMoneyDoc(e) && inM(e.date);
+    if(kind === 'won') return isMoneyDoc(e) && isAccepted(e) && inM(wonDate(e));
+    if(kind === 'cash') return (p.deposit > 0 && inM(p.depositDate)) || (p.paid > 0 && inM(p.paidDate));
+    if(kind === 'done') return statusBucket(e) === 'Completed' && inM(p.paidDate);
+    return true;
+  }
+  const MONTH_FILTER_LABEL = { quoted:'Quoted', won:'Won', cash:'Money in', done:'Completed' };
+
+  function renderBizPanel(){
+    const panel = document.getElementById('bizPanel');
+    if(!panel) return;
+    panel.style.display = showingTrash ? 'none' : '';
+    if(showingTrash) return;
+    const entries = liveEntries;
+    const months = monthsInData(entries);
+    const cur = todayISO().slice(0, 7);
+    if(bizMonth && bizMonth !== 'all' && months.indexOf(bizMonth) < 0) bizMonth = null;
+    const month = bizMonth || cur;
+    const f = figuresFor(entries, month);
+    const a = allTimeFigures(entries);
+    const pct = f.cohortN ? Math.round(f.cohortWon / f.cohortN * 100) : null;
+
+    const opt = (v, l) => '<option value="' + v + '"' + (v === month ? ' selected' : '') + '>' + l + '</option>';
+    const fig = (kind, label, big, small, cls) =>
+      '<button type="button" class="bz-fig' + (cls ? ' ' + cls : '') + (listMonthFilter && listMonthFilter.kind === kind && listMonthFilter.month === month ? ' active' : '') +
+      '" data-kind="' + kind + '"><span class="l">' + label + '</span><span class="v">' + big + '</span><span class="s">' + small + '</span></button>';
+
+    let h = '';
+    h += '<button type="button" class="bz-toggle" id="bzToggle" aria-expanded="' + bizPanelOpen + '">' +
+         '<span>📊 Business figures</span><span class="bz-caret">' + (bizPanelOpen ? '▾' : '▸') + '</span></button>';
+    h += '<div class="bz-body"' + (bizPanelOpen ? '' : ' hidden') + '>';
+    h += '<div class="bz-month">' +
+           '<button type="button" class="btn-ghost bz-step" data-step="-1" title="Previous month"' + (month === 'all' ? ' disabled' : '') + '>‹</button>' +
+           '<select id="bzMonthSel" aria-label="Month">' + months.map(m => opt(m, monthLabel(m, true) + (m === cur ? ' (this month)' : ''))).join('') + opt('all', 'All time') + '</select>' +
+           '<button type="button" class="btn-ghost bz-step" data-step="1" title="Next month"' + (month === 'all' || month >= cur ? ' disabled' : '') + '>›</button>' +
+         '</div>';
+    h += '<div class="bz-grid">';
+    h += fig('quoted', 'Quoted', rmShort(f.quotedV), f.quotedN + ' quotation' + (f.quotedN === 1 ? '' : 's'), 'q');
+    h += fig('won', 'Accepted', rmShort(f.wonV), f.wonN + ' job' + (f.wonN === 1 ? '' : 's') + ' won', 'w');
+    h += fig('cash', 'Money in', rmShort(f.cash), 'Deposits ' + rmShort(f.cashDep) + ' · Balances ' + rmShort(f.cashBal), 'c');
+    h += fig('done', 'Completed', rmShort(f.doneV), f.doneN + ' job' + (f.doneN === 1 ? '' : 's') + ' paid in full', 'd');
+    h += '</div>';
+    h += '<div class="bz-line">' + (pct === null
+      ? 'No quotations dated ' + (month === 'all' ? 'yet' : 'in ' + monthLabel(month)) + '.'
+      : 'Of the ' + f.cohortN + ' quotation' + (f.cohortN === 1 ? '' : 's') + ' dated ' + (month === 'all' ? 'so far' : 'in ' + monthLabel(month)) + ', <b>' + f.cohortWon + ' accepted (' + pct + '%)</b>.') + '</div>';
+
+    h += '<div class="bz-sec">Right now</div>';
+    h += '<div class="bz-rows">';
+    h += '<button type="button" class="bz-row' + (statusFilter === '__owing' ? ' active' : '') + '" data-filter="__owing"><span>Balance owing</span><b class="o">' + rmFmt(a.owingV) + '</b><small>' + a.owingN + ' job' + (a.owingN === 1 ? '' : 's') + '</small></button>';
+    h += '<button type="button" class="bz-row' + (statusFilter === '__open' ? ' active' : '') + '" data-filter="__open"><span>Open quotations</span><b>' + rmFmt(a.openV) + '</b><small>' + a.openN + ' waiting (Pending / Others)</small></button>';
+    h += '<div class="bz-row static"><span>Accepted jobs, all time</span><b>' + rmFmt(a.acceptedV) + '</b><small>' + rmFmt(a.receivedV) + ' received</small></div>';
+    if(a.missingN) h += '<button type="button" class="bz-row warn' + (statusFilter === '__nopay' ? ' active' : '') + '" data-filter="__nopay"><span>⚠ No amount keyed in</span><b>' + a.missingN + '</b><small>Deposit paid / Completed but no money recorded</small></button>';
+    h += '</div>';
+
+    // Last 6 months, ending at the chosen month
+    const end = month === 'all' ? cur : month;
+    h += '<div class="bz-sec">Last 6 months</div>';
+    h += '<table class="bz-trend"><thead><tr><th>Month</th><th>Quoted</th><th>Accepted</th><th>Money in</th></tr></thead><tbody>';
+    for(let i = 0; i < 6; i++){
+      const m = addMonths(end, -i);
+      const t = figuresFor(entries, m);
+      h += '<tr data-month="' + m + '" class="' + (m === month ? 'sel' : '') + '"><td>' + monthLabel(m) + '</td><td>' + rmShort(t.quotedV) +
+           '</td><td>' + rmShort(t.wonV) + '</td><td>' + rmShort(t.cash) + '</td></tr>';
+    }
+    h += '</tbody></table>';
+    h += '<div class="bz-note">Tap a figure to list those jobs. Accepted and money in count by the date the money was received.</div>';
+    h += '</div>';
+    panel.innerHTML = h;
+
+    panel.querySelector('#bzToggle').onclick = () => {
+      bizPanelOpen = !bizPanelOpen;
+      try{ localStorage.setItem('qb_bizPanelOpen', bizPanelOpen ? '1' : '0'); }catch(e){}
+      renderBizPanel();
+    };
+    const sel = panel.querySelector('#bzMonthSel');
+    if(sel) sel.onchange = () => { bizMonth = sel.value === cur ? null : sel.value; if(listMonthFilter) listMonthFilter.month = sel.value; renderList(); };
+    panel.querySelectorAll('.bz-step').forEach(b => b.onclick = () => {
+      const next = addMonths(month, Number(b.getAttribute('data-step')));
+      bizMonth = next === cur ? null : next;
+      if(listMonthFilter) listMonthFilter.month = next;
+      renderList();
+    });
+    panel.querySelectorAll('.bz-fig').forEach(b => b.onclick = () => {
+      const kind = b.getAttribute('data-kind');
+      listMonthFilter = (listMonthFilter && listMonthFilter.kind === kind && listMonthFilter.month === month) ? null : { month, kind };
+      if(listMonthFilter){ statusFilter = 'all'; saveViewPrefs(); }
+      renderList();
+    });
+    panel.querySelectorAll('.bz-row[data-filter]').forEach(b => b.onclick = () => {
+      const k = b.getAttribute('data-filter');
+      statusFilter = statusFilter === k ? 'all' : k;
+      listMonthFilter = null;
+      saveViewPrefs(); renderList();
+    });
+    panel.querySelectorAll('.bz-trend tr[data-month]').forEach(tr => tr.onclick = () => {
+      const m = tr.getAttribute('data-month');
+      bizMonth = m === cur ? null : m;
+      if(listMonthFilter) listMonthFilter.month = m;
+      renderList();
+    });
+  }
+
 
   function buildGridCard(entry){
     const card = document.createElement('div');
@@ -4517,6 +5003,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     if(!showingTrash) main.onclick = () => openDoc(entry.id);
     else main.onclick = () => toggleTrashSelect(entry.id);
     card.appendChild(main);
+    if(!showingTrash && isMoneyDoc(entry)) card.appendChild(buildPayCell(entry));
 
     if(!showingTrash){
       const statusWrap = document.createElement('div');
@@ -4586,7 +5073,10 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
 
     const clickToOpen = showingTrash ? () => toggleTrashSelect(entry.id) : () => openDoc(entry.id);
     [clientEl, titleEl, dateEl, amtEl, updEl].forEach(el => { el.onclick = clickToOpen; });
-    row.appendChild(clientEl); row.appendChild(titleEl); row.appendChild(dateEl); row.appendChild(amtEl); row.appendChild(updEl);
+    row.appendChild(clientEl); row.appendChild(titleEl); row.appendChild(dateEl); row.appendChild(amtEl);
+    if(showingTrash){ const pc = document.createElement('span'); pc.className = 'pay-cell'; pc.innerHTML = '<span></span><span></span>'; row.appendChild(pc); }
+    else row.appendChild(buildPayCell(entry));
+    row.appendChild(updEl);
 
     const statusCell = document.createElement('span');
     statusCell.className = 'status-cell';
@@ -4891,6 +5381,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     items = [];
     docType = 'quotation';
     originalQuoteNo = '';
+    currentPayments = {};
     adjust = { discount:'', sst:'', deposit:'' };
     syncAdjustInputs();
   }
@@ -4916,6 +5407,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       const res = await storageAdapter.get(docKey(id), false);
       if(!res || !res.value) return;
       const state = JSON.parse(res.value);
+      delete state.payments;   // money received belongs to the original job, not the copy
       state.docNo = await nextNumberedDoc(normDocType(state.docType));
       const newId = uid('doc');
       const missingCount = await hydratePhotoBlobsForDoc(id, state);
@@ -4951,6 +5443,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     state.docNo = await nextNumberedDoc('proposal');
     state.docDate = new Date().toISOString().slice(0,10);
     state.tracking = {};
+    delete state.payments;
     state.fields = state.fields || {};
     state.fields.docTitle = 'Proposal';
     const intro = String(state.fields.introLine || '').trim();
@@ -4981,16 +5474,17 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     let client = '';
     if(state.fields && state.fields.billName) client = state.fields.billName.split('\n')[0].trim();
     if(!client || client === 'Client Name') client = 'No client name yet';
-    let total = '', balance = '';
+    let total = '', balance = '', depSug;
     try{
       const t = computeTotalsFor(state.items, state.adjust, state.docType);
       const sym = state.currency !== undefined ? state.currency : 'RM';
       const f = n => (sym ? sym+' ' : '') + n.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
       total = f(t.grand);
       if(t.deposit) balance = f(t.balance);
+      if(t.deposit && normDocType(state.docType) === 'invoice') depSug = Math.round(t.deposit * 100) / 100;
     }catch(e){ /* ignore */ }
     const tr = state.tracking || {};
-    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, updatedAt: Date.now() };
+    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), updatedAt: Date.now() };
   }
 
   async function deleteDoc(id, label){
@@ -5044,6 +5538,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       docDate: document.getElementById('docDate').value,
       docType: docType,
       tracking: tracking,
+      payments: Object.assign({}, currentPayments),
       originalQuoteNo: originalQuoteNo,
       adjust: Object.assign({}, adjust),
       currency: document.getElementById('currencySelect').value,
@@ -5069,6 +5564,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     syncDocDatePrint();
     docType = normDocType(state.docType);
     originalQuoteNo = state.originalQuoteNo || '';
+    currentPayments = Object.assign({}, state.payments || {});
     adjust = Object.assign({ discount:'', sst:'', deposit:'' }, state.adjust || {});
     syncAdjustInputs();
     document.body.classList.toggle('invoice-mode', docType === 'invoice');
