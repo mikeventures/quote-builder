@@ -289,6 +289,21 @@
     .tracking-strip input{ width:100%; }
   }
 
+  /* Size & membrane box in the tracking strip */
+  .tracking-strip #trackSize{ min-width:110px; width:120px; }
+  .size-box{ display:flex; flex-direction:column; gap:3px; padding:5px 10px; border:1px solid #c9dcc4; background:#f1f8ef; border-radius:4px; }
+  .size-box-l{ font-size:11px; color:var(--ink-soft); font-weight:700; }
+  .size-box-v{ font-size:13px; font-weight:700; color:#2f6b2a; }
+  @media (max-width:640px){ .tracking-strip #trackSize{ width:100%; } .size-box{ flex:1 1 100%; } }
+  /* Size line on the list */
+  .sf-line{ display:block; font-size:10.5px; color:#2f6b2a; font-weight:600; }
+  .quote-card-sf{ margin-top:3px; }
+  /* Undo / redo on the list */
+  .undo-group{ display:inline-flex; gap:4px; }
+  .undo-btn:disabled{ opacity:.4; cursor:default; }
+  .undo-note{ font-size:12px; color:#2f6b2a; font-weight:600; min-height:0; }
+  .undo-note:empty{ display:none; }
+
   /* ---------- Items sheet (CSS grid, horizontally scrollable, always one row per item) ---------- */
   .sheet-scroll{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
   .sheet-wrap{
@@ -951,8 +966,13 @@
           <button class="btn-primary" id="importAIBtn" title="Paste a quotation written by an AI bot (Grok, ChatGPT, Claude…) and turn it into an editable quotation">🤖 Import from AI</button>
           <input type="file" id="importBackupInput" accept=".json,.txt,application/json,text/plain" style="display:none">
           <button class="btn-ghost" id="trashToggleBtn">🗑 Trash</button>
+          <span class="undo-group" role="group" aria-label="Undo and redo">
+            <button class="btn-ghost undo-btn" id="listUndoBtn" disabled title="Nothing to undo">↺ Undo</button>
+            <button class="btn-ghost undo-btn" id="listRedoBtn" disabled title="Nothing to redo">↻ Redo</button>
+          </span>
         </div>
       </div>
+      <div class="undo-note" id="listUndoNote" aria-live="polite"></div>
       <p class="list-sub" id="listSub">Saved automatically in this browser as you type. Nothing here is shared unless you send the file or the link.</p>
       <div class="list-toolbar-row">
         <div class="view-toggle">
@@ -1065,6 +1085,8 @@
         <label>Quotation send date<input type="date" id="trackSendDate"></label>
         <label>Result<input type="text" id="trackResult" list="trackResultOptions" placeholder="Pending"></label>
         <label>Follow-up date<input type="date" id="trackFollowUp" title="On this day the case is flagged on the list, until its status is Completed"></label>
+        <label>Total size (sf)<input type="text" id="trackSize" inputmode="decimal" placeholder="Auto" title="Leave blank to add up the sf quantities in the items below (lines with a calc like 10x100, or a quantity of 10 or more). Key in a number to use your own size."></label>
+        <div class="size-box" id="sizeBox"><span class="size-box-l">Size &amp; membrane (80 sf a roll)</span><span class="size-box-v" id="sizeBoxVal">—</span></div>
         <datalist id="trackResultOptions">
           <option value="Pending"></option>
           <option value="Deposit paid"></option>
@@ -1451,7 +1473,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   // Internal tracking fields — screen-only, never printed, exported to the tracking sheet.
   // Kept separate from FIELD_IDS because those are contenteditable divs read via innerText,
   // while these are real <input> elements read via .value.
-  const TRACK_IDS = ['trackInspectDate','trackInspectBy','trackSendDate','trackResult','trackFollowUp'];
+  const TRACK_IDS = ['trackInspectDate','trackInspectBy','trackSendDate','trackResult','trackFollowUp','trackSize'];
 
   const FIELD_IDS = ['docTitle','companyName','companyReg','companyAddr1','companyAddr2','companyContact',
                      'billName','billAddr','billPhone','introLine',
@@ -1558,6 +1580,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
 
   FIELD_IDS.forEach(id => { const el = document.getElementById(id); if(el){ wireHistoryOnBlur(el); el.addEventListener('paste', handlePlainPaste); el.addEventListener('input', scheduleSave); } });
   TRACK_IDS.forEach(id => { const el = document.getElementById(id); if(el){ wireHistoryOnBlur(el); el.addEventListener('input', scheduleSave); el.addEventListener('change', scheduleSave); } });
+  document.getElementById('trackSize').addEventListener('input', () => updateSizeBox());
 
   const ORIGINAL_FIELDS = {};
   FIELD_IDS.forEach(id => { const el = document.getElementById(id); ORIGINAL_FIELDS[id] = el ? el.innerText : ''; });
@@ -2187,6 +2210,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     byId('balanceRow').classList.toggle('adj-hide', !t.deposit);
     byId('balanceRow').classList.toggle('adj-empty', !t.deposit);
     byId('balanceVal').textContent = fmtMoney(t.balance);
+    updateSizeBox();
   }
   // An invoice with a deposit entered moves from blank/Pending to "Deposit paid" by itself.
   function maybeMarkDepositPaid(){
@@ -4221,6 +4245,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       balance: (normDocType(state.docType) === 'invoice' && computeTotals().deposit) ? document.getElementById('balanceVal').textContent : '',
       depSug: (normDocType(state.docType) === 'invoice' && computeTotals().deposit) ? Math.round(computeTotals().deposit * 100) / 100 : undefined,
       pay: payOfState(state),
+      sf: sizeOfState(state),
       updatedAt: Date.now()
     };
   }
@@ -4314,6 +4339,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     const filtered = sortEntries(idx.filter(e => showingTrash ? !!e.deletedAt : (!e.deletedAt && matchesStatusFilter(e) && matchesMonthFilter(e))));
     renderStatusFilter();
     renderBizPanel();
+    updateListUndoButtons();
+    fillMissingSizes(liveEntries);
 
     document.getElementById('listTitle').textContent = showingTrash ? 'Trash' : 'My Quotations';
     const modeNote = storageMode === 'local'
@@ -4426,6 +4453,9 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     wrap.onclick = (e) => e.stopPropagation();   // the card/row underneath opens the document
     async function commit(value){
       if(value === String(entry.result || '').trim()) return true;
+      return recordListChange('Status of ' + entryName(entry) + ' → ' + (value || 'blank'), [entry.id], () => commitNow(value));
+    }
+    async function commitNow(value){
       const saved = await setDocStatus(entry.id, value);
       if(saved){
         entry.result = value;
@@ -4580,7 +4610,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     inp.onchange = async () => {
       const v = inp.value;
       if(v === (entry.followUp || '')) return;
-      if(await setDocTracking(entry.id, 'trackFollowUp', 'followUp', v)){ entry.followUp = v; paint(); renderStatusFilter(); }
+      if(await recordListChange('Follow-up date of ' + entryName(entry), [entry.id], () => setDocTracking(entry.id, 'trackFollowUp', 'followUp', v))){ entry.followUp = v; paint(); renderStatusFilter(); }
       else alert("Couldn't save that date — nothing was changed.");
     };
     wrap._paint = paint;
@@ -4589,6 +4619,174 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     return wrap;
   }
   function dueBadge(){ const b = document.createElement('span'); b.className = 'fu-due-badge'; b.textContent = 'Follow up'; return b; }
+
+  // ---------------- Size (sf) and membrane estimate ----------------
+  // Area items are the ones measured in sf: a calc note (e.g. 10x100) or a qty of 10 or more.
+  // Lump-sum lines (qty 1, 2…) are left out. A size keyed into "Total size (sf)" wins over this.
+  const SF_PER_ROLL = 80;
+  function sizeFromItems(itemList){
+    let sf = 0;
+    (itemList || []).forEach(it => {
+      const q = parseNum(String(it.qty == null ? '' : it.qty));
+      if(q > 0 && (String(it.qtyCalc || '').trim() || q >= 10)) sf += q;
+    });
+    return Math.round(sf * 100) / 100;
+  }
+  function sizeOfState(state){
+    const typed = parseNum(String((state && state.tracking && state.tracking.trackSize) || ''));
+    return typed > 0 ? typed : sizeFromItems(state && state.items);
+  }
+  function rollsFor(sf){ return sf > 0 ? sf / SF_PER_ROLL : 0; }
+  function sfFmt(sf){ return (Number(sf) || 0).toLocaleString('en-US', { maximumFractionDigits:2 }) + ' sf'; }
+  function rollsFmt(sf){
+    const r = rollsFor(sf);
+    if(!(r > 0)) return '—';
+    const exact = Math.round(r * 10) / 10;
+    return exact.toLocaleString('en-US', { maximumFractionDigits:1 }) + ' rolls' + (Math.ceil(r) !== exact ? ' (buy ' + Math.ceil(r) + ')' : '');
+  }
+  function updateSizeBox(){
+    const inp = document.getElementById('trackSize');
+    const box = document.getElementById('sizeBoxVal');
+    if(!inp || !box) return;
+    const auto = sizeFromItems(items);
+    inp.placeholder = auto > 0 ? ('Auto: ' + auto.toLocaleString('en-US', { maximumFractionDigits:2 })) : 'Key in sf';
+    const typed = parseNum(inp.value);
+    const sf = typed > 0 ? typed : auto;
+    box.textContent = sf > 0 ? (sfFmt(sf) + ' ÷ ' + SF_PER_ROLL + ' = ' + rollsFmt(sf)) : 'Key in the size, or add sf quantities to the items';
+  }
+
+  // ---------------- Undo / redo for the main page ----------------
+  // Each change made on the list (status, follow-up date, deposit / full paid, move to trash,
+  // restore, duplicate) saves a "before" and "after" copy of the documents it touched and of the
+  // list index. Undo puts "before" back, redo puts "after" back. A step is only undone if nothing
+  // else has changed those records since (e.g. the quotation was edited), so nothing newer is lost.
+  // Permanent deletes in the Trash stay permanent.
+  const listUndoStack = [], listRedoStack = [];
+  let listOpChain = Promise.resolve();
+  function queueListOp(fn){
+    const p = listOpChain.then(fn, fn);
+    listOpChain = p.catch(() => {});
+    return p;
+  }
+  async function readRaw(key){
+    try{ const r = await storageAdapter.get(key, false); return (r && r.value) ? r.value : null; }
+    catch(e){ return null; }
+  }
+  async function snapRecords(ids){
+    const docs = {};
+    for(const id of ids) docs[id] = await readRaw(docKey(id));
+    return { index: await readRaw(INDEX_KEY), docs };
+  }
+  async function writeSnap(s){
+    for(const id of Object.keys(s.docs)){
+      if(s.docs[id] === null){ try{ await storageAdapter.delete(docKey(id), false); }catch(e){} }
+      else await storageAdapter.set(docKey(id), s.docs[id], false);
+    }
+    if(s.index !== null) await storageAdapter.set(INDEX_KEY, s.index, false);
+  }
+  function recordListChange(label, ids, action){
+    return queueListOp(async () => {
+      const before = await snapRecords(ids);
+      const beforeIds = new Set((JSON.parse(before.index || '[]') || []).map(e => e.id));
+      const result = await action();
+      const after0 = await readRaw(INDEX_KEY);
+      (JSON.parse(after0 || '[]') || []).forEach(e => { if(!beforeIds.has(e.id) && !(e.id in before.docs)) before.docs[e.id] = null; });
+      const after = await snapRecords(Object.keys(before.docs));
+      if(JSON.stringify(after) !== JSON.stringify(before)){
+        listUndoStack.push({ label, before, after });
+        if(listUndoStack.length > 50) listUndoStack.shift();
+        listRedoStack.length = 0;
+      }
+      updateListUndoButtons();
+      return result;
+    });
+  }
+  function sameSnap(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+  function listUndo(){
+    return queueListOp(async () => {
+      const st = listUndoStack.pop();
+      if(!st) return;
+      const cur = await snapRecords(Object.keys(st.after.docs));
+      if(!sameSnap(cur, st.after)){
+        listUndoStack.length = 0; listRedoStack.length = 0; updateListUndoButtons();
+        alert("Can't undo \"" + st.label + "\": those quotations were changed since (for example, edited inside the quotation). Nothing was changed.");
+        return;
+      }
+      await writeSnap(st.before);
+      listRedoStack.push(st);
+      updateListUndoButtons();
+      flashListNote('Undone: ' + st.label);
+      await renderList();
+    });
+  }
+  function listRedo(){
+    return queueListOp(async () => {
+      const st = listRedoStack.pop();
+      if(!st) return;
+      const cur = await snapRecords(Object.keys(st.before.docs));
+      if(!sameSnap(cur, st.before)){
+        listUndoStack.length = 0; listRedoStack.length = 0; updateListUndoButtons();
+        alert("Can't redo \"" + st.label + "\": those quotations were changed since. Nothing was changed.");
+        return;
+      }
+      await writeSnap(st.after);
+      listUndoStack.push(st);
+      updateListUndoButtons();
+      flashListNote('Redone: ' + st.label);
+      await renderList();
+    });
+  }
+  function updateListUndoButtons(){
+    const u = document.getElementById('listUndoBtn'), r = document.getElementById('listRedoBtn');
+    if(!u || !r) return;
+    const lu = listUndoStack[listUndoStack.length - 1], lr = listRedoStack[listRedoStack.length - 1];
+    u.disabled = !lu; r.disabled = !lr;
+    u.title = lu ? ('Undo: ' + lu.label + ' (Ctrl+Z)') : 'Nothing to undo';
+    r.title = lr ? ('Redo: ' + lr.label + ' (Ctrl+Shift+Z)') : 'Nothing to redo';
+  }
+  let listNoteTimer = null;
+  function flashListNote(text){
+    const el = document.getElementById('listUndoNote');
+    if(!el) return;
+    el.textContent = text;
+    clearTimeout(listNoteTimer);
+    listNoteTimer = setTimeout(() => { el.textContent = ''; }, 4000);
+  }
+  function entryName(e){ return (e && (e.client && e.client !== 'No client name yet' ? e.client : e.docNo)) || 'quotation'; }
+  // Size of a list entry. Entries saved before this existed have no sf yet: read once from the
+  // saved quotation (kept in memory only, so the list itself is not rewritten).
+  const sfCache = {};
+  let sfFilling = false;
+  function sfOf(e){
+    if(typeof e.sf === 'number') return e.sf;
+    const c = sfCache[e.id];
+    return (c && c.u === e.updatedAt) ? c.sf : 0;
+  }
+  async function fillMissingSizes(entries){
+    if(sfFilling) return;
+    const need = entries.filter(e => typeof e.sf !== 'number' && !(sfCache[e.id] && sfCache[e.id].u === e.updatedAt));
+    if(!need.length) return;
+    sfFilling = true;
+    let found = false;
+    for(const e of need){
+      let sf = 0;
+      try{ const r = await storageAdapter.get(docKey(e.id), false); if(r && r.value) sf = sizeOfState(JSON.parse(r.value)); }catch(err){}
+      sfCache[e.id] = { u: e.updatedAt, sf };
+      if(sf > 0) found = true;
+    }
+    sfFilling = false;
+    if(found) renderList();
+  }
+  function sizeLine(e){
+    const sf = sfOf(e);
+    if(!(sf > 0)) return null;
+    const el = document.createElement('span');
+    el.className = 'sf-line';
+    const r = Math.round(rollsFor(sf) * 10) / 10;
+    el.textContent = sf.toLocaleString('en-US', { maximumFractionDigits:2 }) + ' sf · ' + r.toLocaleString('en-US', { maximumFractionDigits:1 }) + ' rolls';
+    el.title = sfFmt(sf) + ' ÷ ' + SF_PER_ROLL + ' = membrane ' + rollsFmt(sf);
+    return el;
+  }
 
   // ---------------- Money tracking on the list: deposit, full paid, monthly figures ----------------
   // Stored per document as state.payments = { deposit, depositDate, paid, paidDate } and copied to
@@ -4775,7 +4973,10 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     wrap.querySelector('.pp-clear').style.display = curAmt > 0 ? '' : 'none';
     const close = () => { wrap.remove(); payPopEl = null; document.removeEventListener('keydown', onKey, true); };
     const onKey = (e) => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } else if(e.key === 'Enter' && e.target !== date){ e.preventDefault(); save(); } };
-    async function store(next){
+    function store(next){
+      return recordListChange((isDep ? 'Deposit' : 'Full paid') + ' of ' + entryName(entry), [entry.id], () => storeNow(next));
+    }
+    async function storeNow(next){
       wrap.querySelectorAll('button').forEach(b => b.disabled = true);
       const ok = await setDocPayments(entry.id, next);
       if(!ok){ msg.textContent = "Couldn't save — nothing was changed."; wrap.querySelectorAll('button').forEach(b => b.disabled = false); return; }
@@ -4821,20 +5022,20 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   function figuresFor(entries, month){
     const inM = (iso) => month === 'all' ? !!iso : monthOfISO(iso) === month;
     const money = entries.filter(isMoneyDoc);
-    const f = { quotedN:0, quotedV:0, wonN:0, wonV:0, cash:0, cashDep:0, cashBal:0, doneN:0, doneV:0, cohortN:0, cohortWon:0 };
+    const f = { quotedN:0, quotedV:0, wonN:0, wonV:0, cash:0, cashDep:0, cashBal:0, doneN:0, doneV:0, cohortN:0, cohortWon:0, quotedSf:0, wonSf:0, doneSf:0 };
     money.forEach(e => {
       const t = totalOf(e), p = payOf(e);
       if(inM(e.date)){
-        f.quotedN++; f.quotedV += t;
+        f.quotedN++; f.quotedV += t; f.quotedSf += sfOf(e);
         f.cohortN++; if(isAccepted(e)) f.cohortWon++;
       }
-      if(isAccepted(e) && inM(wonDate(e))){ f.wonN++; f.wonV += t; }
+      if(isAccepted(e) && inM(wonDate(e))){ f.wonN++; f.wonV += t; f.wonSf += sfOf(e); }
       if(p.deposit > 0 && inM(p.depositDate)){ f.cash += p.deposit; f.cashDep += p.deposit; }
       if(p.paid > 0 && inM(p.paidDate)){
         const bal = Math.max(0, p.paid - (p.deposit > 0 ? p.deposit : 0));
         f.cash += bal; f.cashBal += bal;
       }
-      if(statusBucket(e) === 'Completed' && inM(p.paidDate)){ f.doneN++; f.doneV += t; }
+      if(statusBucket(e) === 'Completed' && inM(p.paidDate)){ f.doneN++; f.doneV += t; f.doneSf += sfOf(e); }
     });
     return f;
   }
@@ -4844,7 +5045,9 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     const open = money.filter(e => !isAccepted(e) && !isClosedLost(e) && statusBucket(e) !== '__none');
     const missing = money.filter(missingAmount);
     const accepted = money.filter(isAccepted);
+    const toDo = accepted.filter(e => statusBucket(e) !== 'Completed');
     return {
+      toDoN: toDo.length, toDoSf: toDo.reduce((a, e) => a + sfOf(e), 0), toDoNoSf: toDo.filter(e => !(sfOf(e) > 0)).length,
       owingN: owing.length, owingV: owing.reduce((a, e) => a + owingOf(e), 0),
       openN: open.length, openV: open.reduce((a, e) => a + totalOf(e), 0),
       missingN: missing.length,
@@ -4918,6 +5121,16 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     h += '<button type="button" class="bz-row' + (statusFilter === '__open' ? ' active' : '') + '" data-filter="__open"><span>Open quotations</span><b>' + rmFmt(a.openV) + '</b><small>' + a.openN + ' waiting (Pending / Others)</small></button>';
     h += '<div class="bz-row static"><span>Accepted jobs, all time</span><b>' + rmFmt(a.acceptedV) + '</b><small>' + rmFmt(a.receivedV) + ' received</small></div>';
     if(a.missingN) h += '<button type="button" class="bz-row warn' + (statusFilter === '__nopay' ? ' active' : '') + '" data-filter="__nopay"><span>⚠ No amount keyed in</span><b>' + a.missingN + '</b><small>Deposit paid / Completed but no money recorded</small></button>';
+    h += '</div>';
+
+    // Size and membrane (80 sf a roll)
+    const sfRow = (label, sf, small) => '<div class="bz-row static"><span>' + label + '</span><b>' + (sf > 0 ? sfFmt(sf) : '—') + '</b><small>' +
+      (sf > 0 ? 'Membrane ' + rollsFmt(sf) : '') + (small ? (sf > 0 ? ' · ' : '') + small : '') + '</small></div>';
+    h += '<div class="bz-sec">Size &amp; membrane (80 sf a roll)</div>';
+    h += '<div class="bz-rows">';
+    h += sfRow('Quoted ' + (month === 'all' ? 'all time' : 'in ' + monthLabel(month)), f.quotedSf);
+    h += sfRow('Accepted ' + (month === 'all' ? 'all time' : 'in ' + monthLabel(month)), f.wonSf);
+    h += sfRow('Jobs still to do', a.toDoSf, a.toDoN + ' accepted, not completed' + (a.toDoNoSf ? ' (' + a.toDoNoSf + ' with no size)' : ''));
     h += '</div>';
 
     // Last 6 months, ending at the chosen month
@@ -4997,6 +5210,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       bal.textContent = 'Balance due ' + entry.balance;
       main.querySelector('.quote-card-meta').after(bal);
     }
+    if(!showingTrash){ const sz = sizeLine(entry); if(sz){ const d = document.createElement('div'); d.className = 'quote-card-sf'; d.appendChild(sz); main.querySelector('.quote-card-updated').before(d); } }
     main.querySelector('.quote-card-updated').textContent = showingTrash
       ? ('Deleted ' + timeAgo(entry.deletedAt).replace(/^Updated /, ''))
       : timeAgo(entry.updatedAt);
@@ -5067,6 +5281,7 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       const bal = document.createElement('span'); bal.className = 'quote-row-bal';
       bal.textContent = 'Bal. ' + entry.balance; amtEl.appendChild(bal);
     }
+    if(!showingTrash){ const sz = sizeLine(entry); if(sz) amtEl.appendChild(sz); }
     const updEl = document.createElement('span');
     updEl.className = 'quote-row-updated col-updated';
     updEl.textContent = showingTrash ? ('Deleted ' + timeAgo(entry.deletedAt).replace(/^Updated /, '')) : timeAgo(entry.updatedAt);
@@ -5134,11 +5349,27 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   });
   document.getElementById('restoreSelectedBtn').addEventListener('click', async () => {
     if(!selectedTrashIds.size) return;
-    const idx = await loadIndex();
-    idx.forEach(e => { if(selectedTrashIds.has(e.id)) delete e.deletedAt; });
-    await saveIndex(idx);
+    const ids = Array.from(selectedTrashIds);
+    await recordListChange('Restore ' + ids.length + ' from Trash', ids, async () => {
+      const idx = await loadIndex();
+      idx.forEach(e => { if(selectedTrashIds.has(e.id)) delete e.deletedAt; });
+      await saveIndex(idx);
+    });
     selectedTrashIds = new Set();
     renderList();
+  });
+  document.getElementById('listUndoBtn').addEventListener('click', () => listUndo());
+  document.getElementById('listRedoBtn').addEventListener('click', () => listRedo());
+  document.addEventListener('keydown', (e) => {
+    if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if(k !== 'z' && k !== 'y') return;
+    const b = document.body;
+    if(!b.classList.contains('view-list') || b.classList.contains('view-cases') || payPopEl) return;
+    const t = e.target;
+    if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    e.preventDefault();
+    if(k === 'y' || e.shiftKey) listRedo(); else listUndo();
   });
   document.getElementById('deleteSelectedTrashBtn').addEventListener('click', async () => {
     if(!selectedTrashIds.size) return;
@@ -5402,7 +5633,11 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
     scheduleSave();
   }
 
-  async function duplicateDoc(id){
+  function duplicateDoc(id){
+    const e = (liveEntries || []).find(x => x.id === id);
+    return recordListChange('Duplicate ' + entryName(e), [id], () => duplicateDocNow(id));
+  }
+  async function duplicateDocNow(id){
     try{
       const res = await storageAdapter.get(docKey(id), false);
       if(!res || !res.value) return;
@@ -5484,21 +5719,25 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       if(t.deposit && normDocType(state.docType) === 'invoice') depSug = Math.round(t.deposit * 100) / 100;
     }catch(e){ /* ignore */ }
     const tr = state.tracking || {};
-    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), updatedAt: Date.now() };
+    return { docNo: state.docNo || 'Untitled', docType: normDocType(state.docType), client: client, date: state.docDate || '', result: tr.trackResult || '', followUp: tr.trackFollowUp || '', total: (state.docType === 'proposal' ? '' : total), balance: balance, depSug: depSug, pay: payOfState(state), sf: sizeOfState(state), updatedAt: Date.now() };
   }
 
   async function deleteDoc(id, label){
-    if(!confirm('Move quotation "' + (label||'this quotation') + '" to Trash? You can restore it later.')) return;
-    const idx = await loadIndex();
-    const i = idx.findIndex(e => e.id === id);
-    if(i > -1){ idx[i].deletedAt = Date.now(); await saveIndex(idx); }
+    if(!confirm('Move quotation "' + (label||'this quotation') + '" to Trash? You can restore it later, or press Undo.')) return;
+    await recordListChange('Move ' + (label||'quotation') + ' to Trash', [id], async () => {
+      const idx = await loadIndex();
+      const i = idx.findIndex(e => e.id === id);
+      if(i > -1){ idx[i].deletedAt = Date.now(); await saveIndex(idx); }
+    });
     renderList();
   }
 
   async function restoreDoc(id){
-    const idx = await loadIndex();
-    const i = idx.findIndex(e => e.id === id);
-    if(i > -1){ delete idx[i].deletedAt; await saveIndex(idx); }
+    await recordListChange('Restore from Trash', [id], async () => {
+      const idx = await loadIndex();
+      const i = idx.findIndex(e => e.id === id);
+      if(i > -1){ delete idx[i].deletedAt; await saveIndex(idx); }
+    });
     renderList();
   }
 
