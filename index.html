@@ -87,6 +87,12 @@
   .list-header h1{ color:#f4f1ea; font-size:22px; margin:0; }
   .list-sub{ color:#9aa0a8; font-size:13px; margin:0; }
   .list-toolbar-row{ display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-top:12px; }
+  .pick-sort{ display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:#a8adb5; }
+  .pick-sort select{ background:#111317; color:#e7e5df; border:1px solid #2e333a; border-radius:4px; padding:7px 8px; font:inherit; font-size:13px; }
+  .pick-sort .btn-ghost{ padding:7px 10px; font-size:12.5px; white-space:nowrap; }
+  .pick-month{ position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; padding:7px 12px; background:#1a1d22; border-bottom:1px solid #2e333a; font-size:12.5px; font-weight:700; color:#f0c58a; cursor:pointer; }
+  .pick-month input{ width:16px; height:16px; margin:0; flex:none; }
+  .pick-month .pm-n{ color:#a8adb5; font-weight:500; }
   .list-search-row{ display:flex; align-items:center; gap:12px; margin-top:12px; max-width:760px; }
   .ls-box{ position:relative; flex:1; min-width:0; display:flex; align-items:center; }
   .list-search-row .ls-icon{ position:absolute; left:12px; font-size:14px; opacity:.6; pointer-events:none; }
@@ -1316,6 +1322,15 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <button class="btn-ghost" id="pickAll" type="button">Select all</button>
         <button class="btn-ghost" id="pickNone" type="button">Select none</button>
+        <span class="pick-sort"><label for="pickSort">Sort by</label>
+          <select id="pickSort">
+            <option value="docNo">Quote/Invoice number</option>
+            <option value="date">Date (by month)</option>
+            <option value="client">Customer name</option>
+            <option value="updatedAt">Last updated</option>
+          </select>
+          <button class="btn-ghost" id="pickDir" type="button" title="Switch between newest first and oldest first">↓ Newest first</button>
+        </span>
         <span id="pickCount" style="font-size:12.5px;color:#a8adb5;margin-left:auto"></span>
       </div>
       <div id="pickList" style="max-height:48vh;overflow:auto;border:1px solid #2e333a;border-radius:4px"></div>
@@ -5733,24 +5748,81 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
         go.disabled = n === 0;
         go.textContent = opts.actionLabel + (n ? ' (' + n + ')' : '');
       }
+      const sortSel = document.getElementById('pickSort'), dirBtn = document.getElementById('pickDir');
+      let pref = {}; try{ pref = JSON.parse(localStorage.getItem('qb_pickSort') || '{}') || {}; }catch(e){}
+      let sortBy = ['docNo','date','client','updatedAt'].indexOf(pref.by) > -1 ? pref.by : 'docNo';
+      let sortDesc = pref.desc !== false;
+      sortSel.value = sortBy;
+      const numPart = no => { const m = String(no || '').match(/(\d+)(?!.*\d)/); return m ? m[1] : ''; };
+      const natural = (a, b) => String(a).localeCompare(String(b), undefined, { numeric:true, sensitivity:'base' });
+      function sortItems(arr){
+        const d = sortDesc ? -1 : 1;
+        return arr.slice().sort((a, b) => {
+          let r = 0;
+          // number first (M/RQ261205 and M/INV261205 sit together), then the prefix, then the date
+          if(sortBy === 'docNo') r = natural(numPart(a.sortNo), numPart(b.sortNo)) || natural(a.sortNo, b.sortNo) || natural(a.sortDate, b.sortDate);
+          else if(sortBy === 'date') r = natural(a.sortDate || '0000', b.sortDate || '0000') || natural(a.sortNo, b.sortNo);
+          else if(sortBy === 'client') return natural(a.sortClient, b.sortClient) * (sortDesc ? -1 : 1) || natural(b.sortNo, a.sortNo);
+          else r = (a.sortUpd || 0) - (b.sortUpd || 0);
+          return r * d;
+        });
+      }
+      function paintDir(){
+        dirBtn.textContent = sortBy === 'client' ? (sortDesc ? '↓ Z to A' : '↑ A to Z') : (sortDesc ? '↓ Newest first' : '↑ Oldest first');
+      }
+      function savePref(){ try{ localStorage.setItem('qb_pickSort', JSON.stringify({ by: sortBy, desc: sortDesc })); }catch(e){} }
+      const monthOf = it => (/^\d{4}-\d{2}/.test(it.sortDate || '') ? it.sortDate.slice(0, 7) : '');
+      const monthName = m => { if(!m) return 'No date'; const [y, mo] = m.split('-'); return ['January','February','March','April','May','June','July','August','September','October','November','December'][Number(mo) - 1] + ' ' + y; };
       function render(){
         const q = search.value.trim().toLowerCase();
-        list.innerHTML = opts.items.filter(it => !q || (it.label + ' ' + (it.sub||'') + ' ' + (it.tag||'')).toLowerCase().indexOf(q) > -1).map(it =>
-          '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #2e333a;cursor:pointer">' +
+        paintDir();
+        const shown = sortItems(opts.items.filter(it => !q || (it.label + ' ' + (it.sub||'') + ' ' + (it.tag||'')).toLowerCase().indexOf(q) > -1));
+        // Group by month when sorted by date: a tick box on each month selects or clears that whole month
+        const counts = {};
+        if(sortBy === 'date') shown.forEach(it => { const m = monthOf(it); counts[m] = counts[m] || { n:0, on:0 }; counts[m].n++; if(state[it.id]) counts[m].on++; });
+        let lastMonth = null;
+        list.innerHTML = shown.map(it => {
+          let head = '';
+          if(sortBy === 'date'){
+            const m = monthOf(it);
+            if(m !== lastMonth){
+              lastMonth = m;
+              const c = counts[m];
+              head = '<label class="pick-month"><input type="checkbox" data-month="' + esc(m) + '"' + (c.on === c.n ? ' checked' : '') + (c.on > 0 && c.on < c.n ? ' data-mixed="1"' : '') + '>' +
+                '<span>' + esc(monthName(m)) + '</span><span class="pm-n">' + c.on + ' of ' + c.n + ' ticked</span></label>';
+            }
+          }
+          return head + '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #2e333a;cursor:pointer">' +
             '<input type="checkbox" data-id="' + esc(it.id) + '"' + (state[it.id] ? ' checked' : '') + ' style="margin-top:3px;width:18px;height:18px;flex:none">' +
             '<span style="flex:1;min-width:0"><span style="display:block;font-size:14px;color:#e7e5df;word-break:break-word">' + esc(it.label) + '</span>' +
             '<span style="display:block;font-size:12px;color:#a8adb5">' + esc(it.sub || '') + '</span></span>' +
             (it.tag ? '<span style="font-size:11px;padding:2px 7px;border-radius:10px;background:#2e333a;color:' + (it.tagColor || '#cfd3d8') + ';white-space:nowrap">' + esc(it.tag) + '</span>' : '') +
-          '</label>').join('') || '<div style="padding:14px;color:#a8adb5;font-size:13px">Nothing matches.</div>';
+          '</label>';
+        }).join('') || '<div style="padding:14px;color:#a8adb5;font-size:13px">Nothing matches.</div>';
+        list.querySelectorAll('input[data-mixed]').forEach(c => { c.indeterminate = true; });
         refreshCount();
       }
+      sortSel.onchange = () => { sortBy = sortSel.value; sortDesc = sortBy === 'client' ? false : true; savePref(); render(); list.scrollTop = 0; };
+      dirBtn.onclick = () => { sortDesc = !sortDesc; savePref(); render(); list.scrollTop = 0; };
       function close(result){
         ov.classList.remove('open');
         list.removeEventListener('change', onChange); search.removeEventListener('input', render);
         document.getElementById('pickAll').onclick = document.getElementById('pickNone').onclick = go.onclick = document.getElementById('pickCancel').onclick = null;
+        sortSel.onchange = null; dirBtn.onclick = null;
         resolve(result);
       }
-      function onChange(e){ const id = e.target && e.target.getAttribute('data-id'); if(id){ state[id] = e.target.checked; refreshCount(); } }
+      function onChange(e){
+        const t = e.target; if(!t) return;
+        if(t.hasAttribute('data-month')){
+          const m = t.getAttribute('data-month');
+          const q = search.value.trim().toLowerCase();
+          opts.items.forEach(it => { if(monthOf(it) === m && (!q || (it.label + ' ' + (it.sub||'') + ' ' + (it.tag||'')).toLowerCase().indexOf(q) > -1)) state[it.id] = t.checked; });
+          const top = list.scrollTop; render(); list.scrollTop = top;
+          return;
+        }
+        const id = t.getAttribute('data-id');
+        if(id){ state[id] = t.checked; if(sortBy === 'date'){ const top = list.scrollTop; render(); list.scrollTop = top; } else refreshCount(); }
+      }
       list.addEventListener('change', onChange);
       search.addEventListener('input', render);
       const visibleIds = () => Array.prototype.map.call(list.querySelectorAll('input[data-id]'), c => c.getAttribute('data-id'));
@@ -5764,7 +5836,8 @@ This warranty does not cover damages resulting from misuse, neglect, accidents, 
   }
   function pickLabel(e){
     const typ = e.docType === 'invoice' ? 'Invoice' : (e.docType === 'proposal' ? 'Proposal' : 'Quote');
-    return { label: (e.docNo || '(no number)') + ' — ' + (e.client || 'No client name'), sub: [typ, e.date || '', e.total || ''].filter(Boolean).join(' · ') };
+    return { label: (e.docNo || '(no number)') + ' — ' + (e.client || 'No client name'), sub: [typ, e.date || '', e.total || ''].filter(Boolean).join(' · '),
+      sortNo: e.docNo || '', sortDate: e.date || '', sortClient: (e.client || '').toLowerCase(), sortUpd: e.updatedAt || 0 };
   }
 
   async function exportBackup(){
